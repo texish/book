@@ -1,9 +1,18 @@
-module tests.packages.documents
+module book
 
-import tests.layout.{Clipped, assertNear}
-import tests.typeset.{PlacedWord, errorOf}
+import tests.typeset.{errorOf}
 import texish.document.Edges
 import texish.layout.{LineTo, MoveTo}
+
+import texish.testing.{
+  assertHas,
+  assertNear,
+  bookOf as book,
+  Clipped,
+  oneSidedBook as oneSided,
+  Pages,
+  PlacedWord,
+}
 
 // The pages `book` opens with, and its covers.
 

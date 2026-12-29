@@ -1,6 +1,18 @@
-module tests.packages.documents
+module book
 
-import tests.layout.assertNear
+import texish.testing.{
+  assertHas,
+  assertInOrder as assertOrder,
+  assertLacks,
+  assertNear,
+  bookOf as book,
+  oneSidedBook as oneSided,
+  outlineOf,
+  Pages,
+  pagesOf as once,
+  reading,
+  settledBookOf as settledBook,
+}
 
 // The parts, chapters and sections of `book`, what announces them, and how its pages are numbered.
 

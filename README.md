@@ -7,7 +7,13 @@ paperback.
 \use{book}
 ```
 
-It loads [`document`](document.md), so sections, lists, figures, tables, quotations, notes, the index and all else on that page are written in
+It comes with texish. A project with a manifest names it, with the version that it is set with:
+
+```sh
+texish add book
+```
+
+It loads [`document`](https://github.com/texish/texish/blob/v0.0.4/docs/reference/packages/document.md), so sections, lists, figures, tables, quotations, notes, the index and all else on that page are written in
 the same way. This page has what a book adds and what it changes.
 
 - [A small book](#a-small-book)
@@ -229,7 +235,7 @@ The sea comes and goes.
 
 ## The contents and the lists
 
-`\tableofcontents`, `\listoffigures`, `\listoftables`, `\listoflistings` and `\printindex` are those of [`document`](document.md#the-table-of-contents), and each is a
+`\tableofcontents`, `\listoffigures`, `\listoftables`, `\listoflistings` and `\printindex` are those of [`document`](https://github.com/texish/texish/blob/v0.0.4/docs/reference/packages/document.md#the-table-of-contents), and each is a
 chapter. The bibliography, the glossary and the index are in the contents; the contents and the lists of figures, tables and listings are not.
 
 In a book with parts, the appendices and the back matter are set off from the last part by a space.
@@ -253,7 +259,7 @@ The last page.
 ```
 
 `\firstmark` is the title of the chapter, `\headsubmark` that of the section in which the page begins, and `\firstsubmark` that of the first section
-that begins on it. `\ifrecto` is told under [Printing on both sides](document.md#printing-on-both-sides).
+that begins on it. `\ifrecto` is told under [Printing on both sides](https://github.com/texish/texish/blob/v0.0.4/docs/reference/packages/document.md#printing-on-both-sides).
 
 ## The size of the page
 
@@ -358,8 +364,8 @@ Ask the printer for the thickness of a page, or for the width of the spine.
 
 ## Settings and styles
 
-[Styling](../../styling.md) explains the names. Those of sections, lists, captions and the like are on the page of
-[`document`](document.md#settings-and-styles). `headingfont` and `docfont` stand for the typefaces that [those two settings](typefaces.md) name.
+[Styling](https://github.com/texish/texish/blob/v0.0.4/docs/styling.md) explains the names. Those of sections, lists, captions and the like are on the page of
+[`document`](https://github.com/texish/texish/blob/v0.0.4/docs/reference/packages/document.md#settings-and-styles). `headingfont` and `docfont` stand for the typefaces that [those two settings](https://github.com/texish/texish/blob/v0.0.4/docs/reference/packages/typefaces.md) name.
 
 ### Chapters and parts
 
@@ -376,7 +382,7 @@ Ask the printer for the thickness of a page, or for the width of the spine.
 | `\thechapter`, `\thepart` | the number as it is printed | 1, 2, 3; in an appendix A, B, C | I, II, III |
 
 `\thesection` is the number of a section, `\thechapter.\numeral{\value{section}}`, and may be defined anew as these may. What it is defined as is printed in the
-heading, in references and in the contents. So it is with the [other numbers of `document`](document.md#sections), `\thefigure`, `\thetable`,
+heading, in references and in the contents. So it is with the [other numbers of `document`](https://github.com/texish/texish/blob/v0.0.4/docs/reference/packages/document.md#sections), `\thefigure`, `\thetable`,
 `\thelisting` and `\theequation`, which have the chapter's number before their own.
 
 ### The opening pages

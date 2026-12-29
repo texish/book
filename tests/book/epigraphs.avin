@@ -1,6 +1,5 @@
-module tests.packages.documents
-
-import tests.layout.assertNear
+module book
+import texish.testing.{assertHas, assertNear, bookOf as book, pagesOf as once, reading}
 
 // The quotation that opens a chapter of `book`: `\epigraph`.
 
