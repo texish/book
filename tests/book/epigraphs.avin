@@ -1,5 +1,14 @@
 module book
-import texish.testing.{assertHas, assertNear, bookOf as book, pagesOf as once, reading}
+
+import texish.testing.{
+  assertHas,
+  assertLacks,
+  assertNear,
+  bookOf as book,
+  Pages,
+  pagesOf as once,
+  reading,
+}
 
 // The quotation that opens a chapter of `book`: `\epigraph`.
 
@@ -64,3 +73,39 @@ balanced()
     pages.lines().map(reading).find(_ contains "Humble").getOrElse(""),
     "The Humble Programmer",
   )
+
+private val opened =
+  "\\geometry twoside:off\n\\mainmatter\\chapter{One}\\epigraph{Quoted}{Source}\nBODY"
+
+@test("an epigraph and its source have a style each, and the spaces are settings")
+epigraphSettings()
+  val plain = book(opened)
+  val pages = book("\\def epigraphstyle {\\bfseries}\\def epigraphsourcestyle {\\itshape}"
+    + "\\set epigraphtextsep {23pt}\\set epigraphbelow {58}\\set epigraphwidth {0.3}"
+    + opened)
+  assert(pages.at("Quoted").styled("bold") and not pages.at("Quoted").styled("italic"))
+  assert(pages.at("Source").styled("italic") and not plain.at("Source").styled("italic"))
+  gap(of: Pages, upper: string, lower: string) -> real = of.y(lower) - of.y(upper)
+  assertNear(gap(pages, "Quoted", "Source") - gap(plain, "Quoted", "Source"), 20.0)
+  assertNear(gap(pages, "Source", "BODY") - gap(plain, "Source", "BODY"), 40.0)
+  assert(pages.x("Quoted") >= pages.margin + 0.7 * pages.number("hsize") - 0.01)
+  assertEq(pages.x("BODY"), pages.margin)
+
+@test("the layout of an epigraph is given its text and its source, and the text after it is flush")
+epigraphLayouts()
+  val layout = "\\def epigraphlayout text source {\\leftline{\\source: \\text}}"
+  val pages = book(layout + opened)
+  assertHas(pages.text, "Source: Quoted")
+  assertEq(pages.x("BODY"), pages.margin)
+
+@test("an epigraph with no source has no dash")
+epigraphUnsourced()
+  val pages = book("\\mainmatter\\chapter{One}\\epigraph{Quoted}{}\nBODY")
+  assertLacks(pages.text, "—")
+  assertEq(pages.x("BODY"), pages.margin)
+
+@test("a footnote in the source of an epigraph is set once")
+epigraphFootnote()
+  val pages =
+    book("\\mainmatter\\chapter{One}\\epigraph{Quoted}{Source\\footnote{NOTED}}\nBODY")
+  assertEq(pages.words.count(_.text contains "NOTED"), 1)

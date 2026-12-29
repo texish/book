@@ -1,14 +1,15 @@
 module book
 
-import tests.typeset.{errorOf}
 import texish.document.Edges
 import texish.layout.{LineTo, MoveTo}
 
 import texish.testing.{
   assertHas,
   assertNear,
+  assertSize,
   bookOf as book,
   Clipped,
+  errorOf,
   oneSidedBook as oneSided,
   Pages,
   PlacedWord,
@@ -292,3 +293,46 @@ underTheSpine()
   val open = cuts(usual.lines.filterNot(_.startsWith("\\spine")).mkString("\n"))
   assert(open contains (-9.0, 360.0), open.toString)
   assert(open contains (400.0, 769.0), open.toString)
+
+@test("a title that fits is on one line, centred")
+shortTitle()
+  val pages = book("\\title{Short}\n\\maketitle\n")
+  assertNear(pages.x("Short") - pages.margin, (pages.number("hsize") - 30.0) / 2.0)
+
+private val titled = "\\title{Name}\\subtitle{Under}\\author{Writer}\\date{Someday}"
+
+@test("the half-title has a layout, whose subtitle is empty unless it is to be shown, and spaces")
+halfTitles()
+  val layout = "\\def halftitlelayout title subtitle {\\leftline{\\title[\\subtitle]}}"
+  assertHas(book(s"$layout$titled\\halftitle").text, "Name[]")
+  assertHas(book(s"$layout$titled\\set halftitlesubtitle {1}\\halftitle").text, "Name[Under]")
+  assertHas(book(s"$layout\\title{Name}\\set halftitlesubtitle {1}\\halftitle").text, "Name[]")
+  val shown = s"$titled\\set halftitlesubtitle {1}\\halftitle"
+  val (plain, moved) = (book(shown), book("\\set halftitlesep {28pt}" + shown))
+  gap(pages: Pages) -> real = pages.y("Under") - pages.y("Name")
+  assertNear(gap(moved) - gap(plain), 20.0)
+  assertNear(book("\\set halftitleabove {0pt}" + shown).y("Name"), plain.top + 10.0, 10.0)
+
+@test("the paragraphs of the copyright page are shaped by its style")
+copyrightStyle()
+  val source = "\\copyrightpage{ONE\n\nTWO}"
+  val plain = book(source)
+  assertEq(plain.x("TWO"), plain.margin)
+  assertNear(plain.y("TWO") - plain.y("ONE"), 10.0 + 5.0)
+  val pages = book("\\addto copyrightpagestyle {\\set parindent {12}\\set parskip {0}}" + source)
+  assertNear(pages.x("TWO"), pages.margin + 12.0)
+  assertNear(pages.y("TWO") - pages.y("ONE"), 10.0)
+
+@test("a dedication is a third of the way down whatever the page is, or as far as it is set, in its style")
+dedications()
+  down(pages: Pages) -> real = pages.y("Someone") - pages.top
+  for size in ["6x9", "4x5"]
+    val pages = book(s"\\geometry paper:$size margin:0.5in\n\\dedication{Someone}")
+    assert(pages.at("Someone").styled("italic"))
+    assertNear(down(pages), 0.33 * pages.number("vsize") + 10.0, 3.0)
+  val low = book("\\set dedicationabove {100pt}\\dedication{Someone}")
+  val high = book("\\set dedicationabove {60pt}\\dedication{Someone}")
+  assertNear(down(low) - down(high), 40.0)
+  val styled = book("\\def dedicationstyle {\\fontsize{17}\\bfseries}\\dedication{Someone}")
+  assert(styled.at("Someone").styled("bold") and not styled.at("Someone").styled("italic"))
+  assertSize(styled, "Someone", 17.0)

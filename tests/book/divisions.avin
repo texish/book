@@ -6,6 +6,7 @@ import texish.testing.{
   assertLacks,
   assertNear,
   bookOf as book,
+  longTableOf as lights,
   oneSidedBook as oneSided,
   outlineOf,
   Pages,
@@ -275,3 +276,91 @@ endMatterInContents()
   assertNear(gap(parts, "Tables", "Answers"), 12.0)
   val plain = settledBook(raw"\tableofcontents\mainmatter" + rest)
   assertNear(gap(plain, "Water", "Tables"), 12.0)
+
+@test("a figure at the end of a chapter is set before the next, one in a box there too")
+figureEndsChapter()
+  for figure in [
+    "\\begin{figure}\\caption{Last}\\end{figure}",
+    "\\parbox{200pt}{\\begin{figure}\\caption{Last}\\end{figure}}",
+  ]
+    val pages =
+      book(s"$oneSided\\mainmatter\n\\chapter{One}\ntext\n\n$figure\n\\chapter{Two}\nmore")
+    val on = pages.texts.indexWhere(_ contains "Figure 1.1: Last")
+    assert(0 <= on < pages.texts.indexWhere(_ contains "more"), pages.text)
+
+@test("chapters and parts take a short title too, and a caption for the list of figures")
+shortTitlesOfBook()
+  val pages = settledBook("\\tableofcontents\n\\listoffigures\n\\mainmatter\n\\part[P]{Long part}\n\\chapter[C]{Long chapter}\nx\n\\begin{figure}\\caption[F]{Long caption}\\label{f}\\end{figure}\n[\\nameref{f}]")
+  assertHas(
+    pages.text,
+    "Part I P",
+    "1 C",
+    "1.1 F",
+    "Long part",
+    "Long chapter",
+    "Long caption",
+    "[F]",
+  )
+  for title in ["Long part", "Long chapter", "Long caption"]
+    assertEq(pages.text.count(title), 1, title)
+
+@test("in a book a longtable is numbered in its chapter")
+inChapter()
+  val pages = book("\\mainmatter\n\\chapter{One}\n\\set vsize 300\n" + lights("\\caption{A}\n", 40))
+  assertHas(pages.text, "Table 1.1: A", "Table 1.1, continued")
+
+@test("chapters, the contents and the pages of a book are in its numerals, and its front matter in roman")
+bookNumerals()
+  val done = settledBook(oneSided + raw"\set numerals {hebrew}" + raw"""
+\frontmatter
+\tableofcontents
+\mainmatter
+\chapter{One}
+\section{Inner}
+Text
+\newpage
+More
+\backmatter""")
+  assert(done.folios.exists(_.text == "i"))
+  assert(done.folios.exists(_.text == "ב"))
+  assertHas(done.text, "א.א")
+
+@test(
+  "a command of the document called \\opening takes its argument, and a chapter opens on its page"
+)
+ownOpening()
+  val pages = book(
+    "\\def opening t {\\par<\\t>\\par}\\mainmatter\\chapter{One}\\opening{Hello}\\chapter{Two}body"
+  )
+  assertHas(pages.text, "Chapter 1", "<Hello>", "Chapter 2")
+  assertLacks(pages.text, "right")
+  // no running head on the pages the chapters open on
+  assertEq(pages.heads.map(_.text), [])
+
+@test("the space around the heading of a chapter and beside its number is as its settings say")
+chapterSpaces()
+  val source = "\\mainmatter\\chapter{Head}\nLOWER\n"
+  val plain = book(source)
+  val pages =
+    book("\\set chapterabove {50pt}\\set chapterbelow {40pt}\\set chapternumbersep {18pt}" + source)
+  assertNear(pages.y("Chapter") - plain.y("Chapter"), 14.0)
+  assertNear(pages.y("Head") - pages.y("Chapter"), plain.y("Head") - plain.y("Chapter") + 10.0)
+  assertNear(pages.y("LOWER") - pages.y("Head"), plain.y("LOWER") - plain.y("Head") + 20.0)
+
+@test("a part is as far down its page as the space above it and below it stretch")
+partPlace()
+  place(settings: string) -> real
+    val pages = book(settings + "\\part*{Head}")
+    (pages.y("Head") - 8.0 - pages.top) / (pages.number("vsize") - 10.0)
+  // the foot of the page stretches as well
+  assertNear(place(""), 1.0 / 3.0, 0.01)
+  assertNear(place("\\set partabove {0pt plus 2fil}"), 0.5, 0.01)
+  assertNear(place("\\set partbelow {0pt plus 2fil}"), 0.25, 0.01)
+
+@test("\\partname is the word for a part on its page, in the contents and in a reference")
+partWord()
+  val pages = settledBook(
+    "\\def partname {Book}\\tableofcontents\\part{Early}\\label{p}\\chapter{One}See \\autoref{p}."
+  )
+  assertHas(pages.text, "Book I Early", "See Book I.")
+  assertLacks(pages.text, "Part")
