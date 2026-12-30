@@ -13,8 +13,8 @@ rightBoundChapters()
 @test("in a book of two sides chapters begin on right-hand pages, and one of one side has no blank pages")
 chapterPages()
   val source = "\\mainmatter\n\\chapter{One}\nshort\n\\chapter{Two}\nshort"
-  for (side, numbers, sheets) in [("on", ["1", "3"], 3), ("off", ["1", "2"], 2)]
-    val pages = book(s"\\geometry twoside:$side\n$source")
+  for (side, numbers, sheets) in [("true", ["1", "3"], 3), ("false", ["1", "2"], 2)]
+    val pages = book(s"\\geometry{twoside=$side}\n$source")
     assertEq(pages.folios.map(_.text), numbers)
     assertEq(pages.sheets.length, sheets)
 
@@ -22,16 +22,16 @@ chapterPages()
 headsAcross()
   val filler =
     (1..120).map(i -> s"Filler sentence number $i for the running text.").mkString("\n\n")
-  chapter(side: string) -> Pages = book(s"\\geometry twoside:$side top:60pt bottom:60pt\n\\mainmatter\n\\chapter{Alpha}\n\\section{Beta}\n$filler")
-  val double = chapter("on")
+  chapter(side: string) -> Pages = book(s"\\geometry{twoside=$side, top=60pt, bottom=60pt}\n\\mainmatter\n\\chapter{Alpha}\n\\section{Beta}\n$filler")
+  val double = chapter("true")
   assertEq(double.sheets.length, 3)
   assertEq(double.heads.map(word -> (word.text, word.sheet)), [("Alpha", 1), ("Beta", 2)])
-  assertEq(chapter("off").heads.map(_.text).distinct, ["Alpha"])
+  assertEq(chapter("false").heads.map(_.text).distinct, ["Alpha"])
 
 @test("the head at the right names the section the page begins in, not one that starts lower down")
 rightHead()
   for section in ["section", "section*"]
-    val pages = book(s"\\mainmatter\n\\chapter{Alpha}\n\\$section{Beta}\nshort\n\\eject\nverso\n\\eject\nrecto\n\\$section{Gamma}\nmore\n\\eject\nverso\n\\eject\n\\$section{Delta}\nopening\n\\eject\nverso\n\\eject\ncontinuing")
+    val pages = book(s"\\mainmatter\n\\chapter{Alpha}\n\\$section{Beta}\nshort\n\\clearpage\nverso\n\\clearpage\nrecto\n\\$section{Gamma}\nmore\n\\clearpage\nverso\n\\clearpage\n\\$section{Delta}\nopening\n\\clearpage\nverso\n\\clearpage\ncontinuing")
     assertEq(pages.heads.map(_.text), ["Alpha", "Beta", "Alpha", "Delta", "Alpha", "Delta"])
 
 @test("the page a chapter begins on names no section of the chapter before")
@@ -44,6 +44,6 @@ chapterClearsSection()
   "\\openpage goes on at the next right-hand page, or at the next page of a book that has one side"
 )
 openPage()
-  for (side, sheets) in [("on", 3), ("off", 2)]
-    val pages = book(s"\\geometry twoside:$side\n\\mainmatter\nfirst\n\\openpage\nsecond")
+  for (side, sheets) in [("true", 3), ("false", 2)]
+    val pages = book(s"\\geometry{twoside=$side}\n\\mainmatter\nfirst\n\\openpage\nsecond")
     assertEq(pages.sheets.length, sheets, side)

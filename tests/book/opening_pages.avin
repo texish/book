@@ -21,15 +21,13 @@ import texish.testing.{
 titlePage()
   val single =
     book(oneSided
-      + "\\title{The Title}\n\\frontmatter\n\\maketitle\n\\chapter{Preface}\nbody\n\n\\vfill\\eject")
+      + "\\title{The Title}\n\\frontmatter\n\\maketitle\n\\chapter{Preface}\nbody\n\n\\vfill\\clearpage")
   assertHas(single.texts(0), "The Title")
   assertEq(single.folios.map(_.text), ["ii"])
   val double = book("\\title{The Title}\n\\frontmatter\n\\maketitle\n\\chapter{Preface}\nbody")
   assertEq(double.sheets.map(_.nonEmpty), [true, false, true])
   assertEq(double.folios.map(_.text), ["iii"])
-  val after = book(
-    "\\title{The Title}\n\\frontmatter\n\\maketitle\nbody\n\n\\vfill\\eject\nmore\n\n\\vfill\\eject"
-  )
+  val after = book("\\title{The Title}\n\\frontmatter\n\\maketitle\nbody\n\n\\vfill\\clearpage\nmore\n\n\\vfill\\clearpage")
   assertEq(after.folios.map(_.text), ["ii", "iii"])
 
 @test("the half-title is the title alone, on a page of its own with nothing behind it")
@@ -126,14 +124,14 @@ recorded()
 
 @test("a page shipped whole is from the corner of the paper, and takes no number")
 shippedWhole()
-  val pages = book(oneSided + "\\mainmatter\n\\shipout{S}\nbody\n\n\\vfill\\eject")
+  val pages = book(oneSided + "\\mainmatter\n\\shipout{S}\nbody\n\n\\vfill\\clearpage")
   assertEq(pages.strings(0), ["S"])
   assertNear(pages.x("S"), 0.0)
   assertEq(pages.folios.map(_.text), ["1"])
 
 @test("a cover is a page before the numbered ones")
 frontCover()
-  val pages = book("\\title{Name}\n\\geometry paper:5x7\n\\frontcover[navy]{\\at anchor:below-left {0 0}{Cover \\thetitle}}\n\\frontmatter\n\\halftitle\n\\maketitle\n\\chapter{Preface}\nbody")
+  val pages = book("\\title{Name}\n\\geometry{paper=5x7}\n\\frontcover[navy]{\\at[anchor=below-left]{0 0}{Cover \\thetitle}}\n\\frontmatter\n\\halftitle\n\\maketitle\n\\chapter{Preface}\nbody")
   assertEq(pages.strings.take(2), [["Cover", "Name"], ["Name"]])
 
   // the half-title is i, the title iii and the preface v
@@ -142,9 +140,9 @@ frontCover()
 @test("the drawing of a cover is told from the corner of the page, and its background reaches into the bleed")
 bleed()
   val source =
-    "\\geometry paper:5x7 bleed:0.5in\n\\frontcover[#14213d]{\\at {0 0}{\\the\\coverbleed\\ \\the\\coverwidth\\ \\the\\coverheight}}\n\\mainmatter\nbody"
+    "\\geometry{paper=5x7, bleed=0.5in}\n\\frontcover[#14213d]{\\at {0 0}{\\the\\coverbleed\\ \\the\\coverwidth\\ \\the\\coverheight}}\n\\mainmatter\nbody"
   assertEq(book(source).strings(0), ["36", "360", "504"])
-  assertEq(book(source.replace(" bleed:0.5in", "")).strings(0), ["0", "360", "504"])
+  assertEq(book(source.replace(", bleed=0.5in", "")).strings(0), ["0", "360", "504"])
 
 @test("the back cover is after the last page")
 backCover()
@@ -154,22 +152,22 @@ backCover()
 
 @test("the pages of a book are called what is printed on them, and its covers by their names")
 sheetLabels()
-  val source = "\\geometry paper:5x7\n\\frontcover{\\at {0 0}{x}}\n\\frontmatter\n\\maketitle\n\\mainmatter\n\\chapter{One}\ntext\n\\eject\nmore\n\\backcover{\\at {0 0}{y}}"
+  val source = "\\geometry{paper=5x7}\n\\frontcover{\\at {0 0}{x}}\n\\frontmatter\n\\maketitle\n\\mainmatter\n\\chapter{One}\ntext\n\\clearpage\nmore\n\\backcover{\\at {0 0}{y}}"
   val labels = book(source).run.typesetting.pages.sheetLabels
   assertEq(labels.head, "Cover")
   assertEq(labels(1), "i")
   assertEq(labels.takeRight(3), ["1", "2", "Back Cover"])
   val german =
-    book("\\def frontcovername {Umschlag}\n\\frontcover{\\at {0 0}{x}}\n\\mainmatter\ntext")
-  assertEq(german.run.typesetting.pages.sheetLabels, ["Umschlag", "1"])
+    book("\\renewcommand{\\frontcovername}{Umschlag, vorn}\n\\frontcover{\\at {0 0}{x}}\n\\mainmatter\ntext")
+  assertEq(german.run.typesetting.pages.sheetLabels, ["Umschlag, vorn", "1"])
 
 // A book of pages 360 by 504 with a cover on one sheet, whose spine is as `spine` says.
 private coverSheet(options: string, body: string = usual) -> Pages =
-  book("\\title{Name}\n\\geometry paper:5x7 bleed:9pt marks:on\n\\coversheet "
+  book("\\title{Name}\n\\geometry{paper=5x7, bleed=9pt, marks}\n\\coversheet "
     + s"$options {$body}")
 
 private val usual =
-  "\\frontcover[navy]{\\at anchor:baseline {10 20}{Front\\the\\coverwidth}}\n\\spine[navy]{\\at anchor:baseline {30 5}{Spine}\\at anchor:baseline {30 5}{\\the\\spinelength-\\the\\spinewidth}}\n\\backcover[navy]{\\at anchor:baseline {10 20}{Back}}"
+  "\\frontcover[navy]{\\at[anchor=baseline]{10 20}{Front\\the\\coverwidth}}\n\\spine[navy]{\\at[anchor=baseline]{30 5}{Spine}\\at[anchor=baseline]{30 5}{\\the\\spinelength-\\the\\spinewidth}}\n\\backcover[navy]{\\at[anchor=baseline]{10 20}{Back}}"
 
 @test("the back, the spine and the front of a cover are side by side on one sheet")
 coverOnOneSheet()
@@ -216,7 +214,7 @@ spineFromPages()
 
 @test("a cover may have no back or no spine, and leaves the book after it as it was")
 partOfCover()
-  val pages = book("\\geometry paper:5x7\n\\coversheet spine:40pt {\\frontcover{\\at {5 5}{Front}}}\n\\mainmatter\nbody")
+  val pages = book("\\geometry{paper=5x7}\n\\coversheet[spine=40pt]{\\frontcover{\\at {5 5}{Front}}}\n\\mainmatter\nbody")
   assertEq(pages.strings.head, ["Front"])
   assertEq(pages.run.printed.map(_.page.width), [760.0, 360.0])
   assertEq(pages.folios.map(_.text), ["1"])
@@ -224,15 +222,15 @@ partOfCover()
 
 @test("a cover without a width for its spine, or a spine without a cover, is an error")
 coverErrors()
-  fails(source: string) -> string = errorOf("\\use{book}" + source).0
+  fails(source: string) -> string = errorOf("\\usepackage{book}" + source).0
   assertHas(fails(raw"\coversheet{\frontcover{}}"), "needs the width of the spine")
-  assertHas(fails(raw"\coversheet pages:200 {\frontcover{}}"), "needs the width of the spine")
-  assertHas(fails(raw"\coversheet spine:9pt spinetext:sideways {\frontcover{}}"), "down or up")
+  assertHas(fails(raw"\coversheet[pages=200]{\frontcover{}}"), "needs the width of the spine")
+  assertHas(fails(raw"\coversheet[spine=9pt, spinetext=sideways]{\frontcover{}}"), "down or up")
   assertHas(fails(raw"\spine{}"), raw"belongs in \coversheet")
 
 @test("the corner for the bar code is at the foot of the back cover, by the spine")
 barcodeRoom()
-  val pages = book(raw"\geometry paper:5x7" + "\n" + raw"\backcover{\barcodearea{CODE}}")
+  val pages = book("\\geometry{paper=5x7}\n" + raw"\backcover{\barcodearea{CODE}}")
   // 18 from both edges, the area is 144 by 86.4, and the word of 24 by 10 in the middle of it
   val code = pages.run.wordsOn(0).head
   assertNear(code.x, 360.0 - 18.0 - 72.0 - 12.0)
@@ -241,19 +239,19 @@ barcodeRoom()
 @test("a bar code that is larger than its corner of the back cover has a warning, and one that fits none")
 barcodeTooLarge()
   said(code: string) -> Vector[string] =
-    book("\\use{barcode}\n\\geometry paper:5x7\n\\backcover{\\barcodearea{"
+    book("\\usepackage{barcode}\n\\geometry{paper=5x7}\n\\backcover{\\barcodearea{"
       + code
       + "}}").run.warnings.filter(_ contains raw"\barcodearea")
   assertEq(said(raw"\isbn{978-1-4028-9462-6}"), [])
-  assertEq(said(raw"\isbn scale:0.9 addon:90000 {978-1-4028-9462-6}"), [])
-  val warned = said(raw"\isbn addon:90000 {978-1-4028-9462-6}")
+  assertEq(said(raw"\isbn[scale=0.9, addon=90000]{978-1-4028-9462-6}"), [])
+  val warned = said(raw"\isbn[addon=90000]{978-1-4028-9462-6}")
   assertEq(warned.length, 1)
   assertHas(warned.head, raw"\barcodearea: what is in it is 2.17 by ")
   assertHas(warned.head, "the room that is kept clear is 2 by 1.2")
 
 @test("a book read from the right has its front cover at the left of the sheet")
 coverFromTheRight()
-  val pages = book("\\title{Name}\n\\geometry paper:5x7 binding:right\n\\coversheet spine:40pt {"
+  val pages = book("\\title{Name}\n\\geometry{paper=5x7, binding=right}\n\\coversheet[spine=40pt]{"
     + usual
     + "}")
   x(text: string) -> real = pages.run.wordsOn(0).find(_.text == text).get.x
@@ -262,10 +260,10 @@ coverFromTheRight()
 
 @test("a picture on a cover that is larger than the page is cut, with nothing said, and the page is as large as ever")
 largePicture()
-  val drawn = raw"{\at anchor:center {180 252}{\vrule width:500pt height:700pt}}"
+  val drawn = raw"{\at[anchor=center]{180 252}{\vrule[width=500pt, height=700pt]}}"
   for command in ["frontcover", "backcover", "coversheet spine:9pt {\\frontcover"]
     val end = if command contains "{" then "}" else ""
-    val pages = book(s"\\geometry paper:5x7\n\\$command$drawn$end\n\\mainmatter\nbody")
+    val pages = book(s"\\geometry{paper=5x7}\n\\$command$drawn$end\n\\mainmatter\nbody")
     assertEq(pages.run.warnings, [], command)
     val across = if command contains "{" then 729.0 else 360.0
     assertEq(pages.run.printed.map(_.page.width), [across, 360.0], command)
@@ -303,7 +301,7 @@ private val titled = "\\title{Name}\\subtitle{Under}\\author{Writer}\\date{Somed
 
 @test("the half-title has a layout, whose subtitle is empty unless it is to be shown, and spaces")
 halfTitles()
-  val layout = "\\def halftitlelayout title subtitle {\\leftline{\\title[\\subtitle]}}"
+  val layout = "\\renewcommand{\\halftitlelayout}[title, subtitle]{\\leftline{\\title[\\subtitle]}}"
   assertHas(book(s"$layout$titled\\halftitle").text, "Name[]")
   assertHas(book(s"$layout$titled\\set halftitlesubtitle {1}\\halftitle").text, "Name[Under]")
   assertHas(book(s"$layout\\title{Name}\\set halftitlesubtitle {1}\\halftitle").text, "Name[]")
@@ -319,7 +317,7 @@ copyrightStyle()
   val plain = book(source)
   assertEq(plain.x("TWO"), plain.margin)
   assertNear(plain.y("TWO") - plain.y("ONE"), 10.0 + 5.0)
-  val pages = book("\\addto copyrightpagestyle {\\set parindent {12}\\set parskip {0}}" + source)
+  val pages = book("\\addto\\copyrightpagestyle{\\set parindent {12}\\set parskip {0}}" + source)
   assertNear(pages.x("TWO"), pages.margin + 12.0)
   assertNear(pages.y("TWO") - pages.y("ONE"), 10.0)
 
@@ -327,12 +325,13 @@ copyrightStyle()
 dedications()
   down(pages: Pages) -> real = pages.y("Someone") - pages.top
   for size in ["6x9", "4x5"]
-    val pages = book(s"\\geometry paper:$size margin:0.5in\n\\dedication{Someone}")
+    val pages = book(s"\\geometry{paper=$size, margin=0.5in}\n\\dedication{Someone}")
     assert(pages.at("Someone").styled("italic"))
     assertNear(down(pages), 0.33 * pages.number("vsize") + 10.0, 3.0)
   val low = book("\\set dedicationabove {100pt}\\dedication{Someone}")
   val high = book("\\set dedicationabove {60pt}\\dedication{Someone}")
   assertNear(down(low) - down(high), 40.0)
-  val styled = book("\\def dedicationstyle {\\fontsize{17}\\bfseries}\\dedication{Someone}")
+  val styled =
+    book("\\renewcommand{\\dedicationstyle}{\\fontsize{17}\\bfseries}\\dedication{Someone}")
   assert(styled.at("Someone").styled("bold") and not styled.at("Someone").styled("italic"))
   assertSize(styled, "Someone", 17.0)

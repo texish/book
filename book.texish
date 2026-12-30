@@ -1,6 +1,6 @@
 // book — a LaTeX `book`-class document format, layered over the `document` package.
 //
-//     \use{book}
+//     \usepackage{book}
 //     \title{...} \subtitle{...} \author{...} \date{...}
 //
 //     // optional: a full-page cover, outside the numbering except in a booklet
@@ -32,62 +32,61 @@
 // A book is two-sided unless it says otherwise, as LaTeX's book class is: the text
 // block mirrors on verso pages, the folio sits in the outer corner, and every part
 // and chapter opens on a recto. A book meant to be read on a screen or printed on
-// one side of the sheet says so with \geometry twoside:off.
+// one side of the sheet says so with \geometry{twoside=false}.
 
-\use{document}
+\usepackage{document}
 
 // ---- Styles --------------------------------------------------------------------
 // The macros that say how the pieces of a book are set, as the document package has them for its
-// own: each holds a whole \font command, takes its typeface from \docfont or, for headings and
-// titles, \headingfont, and may be redefined alone. A number's style is set over that of its
-// title, so what \addto chapterstyle {\color{navy}} adds to the title the number has too.
+// own: each begins with \normalfont, goes on with \headingfont for headings and titles, and may be
+// redefined alone. A number's style is set over that of its title, so what \addto\chapterstyle{\color{navy}}
+// adds to the title the number has too.
 //
-//     \chapternumberstyle \chapterstyle     "Chapter 1" and the title under it (headingfont,
+//     \chapternumberstyle \chapterstyle     "Chapter 1" and the title under it (\headingfont,
 //                                          14 and 24 bold)
-//     \partnumberstyle \partstyle           "Part I" and its title (headingfont, 18 and 28 bold)
+//     \partnumberstyle \partstyle           "Part I" and its title (\headingfont, 18 and 28 bold)
 //     \halftitlestyle \halftitlesubtitlestyle
-//                                          the half-title (headingfont, 17 and 12 regular)
-//     \titlestyle \subtitlestyle            the title page (headingfont, 24 bold and 16 regular)
-//     \authorstyle \datestyle               its other lines (docfont, 14 and 12 regular)
-//     \copyrightpagestyle                   the copyright page (docfont, 8 regular on 10)
-//     \headlinestyle                        the running head (docfont, 9 italic)
-//     \footlinestyle                        the folio (docfont, 10 regular: the document package's)
+//                                          the half-title (\headingfont, 17 and 12 regular)
+//     \titlestyle \subtitlestyle            the title page (\headingfont, 24 bold and 16 regular)
+//     \authorstyle \datestyle               its other lines (main family, 14 and 12 regular)
+//     \copyrightpagestyle                   the copyright page (main family, 8 regular on 10)
+//     \headlinestyle                        the running head (main family, 9 italic)
+//     \footlinestyle                        the folio (main family, 10 regular: the document package's)
 //     \contentspartstyle \contentschapterstyle
-//                                          a part's line in the contents (docfont, 10 bold) and a chapter's
+//                                          a part's line in the contents (main family, 10 bold) and a chapter's
 //                                          (nothing: the type of the text)
 //     \dedicationstyle                      the dedication (italic)
 //     \epigraphstyle \epigraphsourcestyle   an epigraph (italic) and its source (nothing)
-\def chapternumberstyle {\font \headingfont 14 bold}
-\def chapterstyle {\font \headingfont 24 bold}
-\def partnumberstyle {\font \headingfont 18 bold}
-\def partstyle {\font \headingfont 28 bold}
-\def halftitlestyle {\font \headingfont 17 regular}
-\def halftitlesubtitlestyle {\font \headingfont 12 regular}
-\def titlestyle {\font \headingfont 24 bold}
-\def subtitlestyle {\font \headingfont 16 regular}
-\def authorstyle {\font \docfont 14 regular}
-\def datestyle {\font \docfont 12 regular}
-\def copyrightpagestyle {
-  \font \docfont 8 regular
-  \set baselineskip {10}
+\newcommand{\chapternumberstyle}{\normalfont\headingfont\fontsize{14}\bfseries}
+\newcommand{\chapterstyle}{\normalfont\headingfont\fontsize{24}\bfseries}
+\newcommand{\partnumberstyle}{\normalfont\headingfont\fontsize{18}\bfseries}
+\newcommand{\partstyle}{\normalfont\headingfont\fontsize{28}\bfseries}
+\newcommand{\halftitlestyle}{\normalfont\headingfont\fontsize{17}}
+\newcommand{\halftitlesubtitlestyle}{\normalfont\headingfont\fontsize{12}}
+\renewcommand{\titlestyle}{\normalfont\headingfont\fontsize{24}\bfseries}
+\renewcommand{\subtitlestyle}{\normalfont\headingfont\fontsize{16}}
+\renewcommand{\authorstyle}{\normalfont\fontsize{14}}
+\renewcommand{\datestyle}{\normalfont\fontsize{12}}
+\newcommand{\copyrightpagestyle}{
+  \normalfont\fontsize{8}{10}
   \set parindent {0}
   \set parskip {5}
   \raggedlines
   \set rightskip {0 plus 1fil}
 }
-\def contentspartstyle {\font \docfont 10 bold}
-\def contentschapterstyle {}
-\def dedicationstyle {\itshape}
-\def epigraphstyle {\itshape}
-\def epigraphsourcestyle {}
+\newcommand{\contentspartstyle}{\normalfont\fontsize{10}\bfseries}
+\newcommand{\contentschapterstyle}{}
+\newcommand{\dedicationstyle}{\itshape}
+\newcommand{\epigraphstyle}{\itshape}
+\newcommand{\epigraphsourcestyle}{}
 
 // ---- Two-sided by default ------------------------------------------------------
-// The package turns two-sided printing on with \geometry twoside:on, which sets the
+// The package turns two-sided printing on with \geometry{twoside}, which sets the
 // `twoside` register and nothing else. A \geometry that names neither `twoside` nor
 // an `inner`/`outer` margin leaves that register as it found it, so a document's own
-// \geometry paper:a5 margin:… after \use{book} changes the page and keeps the book
-// two-sided; only one that says twoside:off makes it one-sided.
-\geometry twoside:on
+// \geometry{a5paper, margin=…} after \usepackage{book} changes the page and keeps the book
+// two-sided; only one that says twoside=false makes it one-sided.
+\geometry{twoside}
 
 // ---- Chapter and part counters -------------------------------------------------
 // A chapter numbers the sections, figures, tables and listings beneath it, so stepping it
@@ -106,28 +105,28 @@
 // *recto*: the reader turns the leaf and the division begins on the right-hand page,
 // which is what \cleardoublepage gives — an extra blank leaf inserted when the page
 // would otherwise fall on a verso. One-sided there is no such thing as a wrong side,
-// so a plain \eject is right and no blank is ever wasted. \cleardoublepage inserts
+// so a plain \clearpage is right and no blank is ever wasted. \cleardoublepage inserts
 // at most one blank leaf, so however divisions follow one another no two blank pages
 // ever fall in a row.
-\def bookOpenPage {\iftwoside{\cleardoublepage}{\eject}}
+\newcommand{\bookOpenPage}{\iftwoside{\cleardoublepage}{\clearpage}}
 // \openpage does the same for a document, before a division of its own. The package uses the name above, so that a document
 // may define an \openpage of its own.
-\def openpage {\bookOpenPage}
+\newcommand{\openpage}{\bookOpenPage}
 
 // chapterside and partside say on which side of a two-sided book a chapter and a part open: right, on a recto, or
 // any, on the next page, whichever side that is, as most novels have it. \set chapterside {any} leaves the parts and
 // the divisions of the matter on rectos. LaTeX's options openright and openany choose the same for both at once.
 \set chapterside {right}
 \set partside {right}
-\def bookOpenSide side {\if {side = "right"}\bookOpenPage\else\if {side = "any"}\eject\else\error{chapterside and partside are right or any, not '\side'}\fi\fi}
+\newcommand{\bookOpenSide}[side]{\if {side = "right"}\bookOpenPage\else\if {side = "any"}\clearpage\else\error{chapterside and partside are right or any, not '\side'}\fi\fi}
 
 // The page that a chapter or a part opens on has no running head, which would only say its title again. bookOpeningPage is
 // the number of the last such page, and 0 where the numbers have begun afresh since.
 \set bookOpeningPage {0}
-\def bookOpening side {
+\newcommand{\bookOpening}[side]{
   \bookOpenSide{\side}
   \suppressfloats[t]
-  \global\set bookOpeningPage = {pageno}
+  \global\set bookOpeningPage = {value("page")}
 }
 
 // ---- Matter divisions ----------------------------------------------------------
@@ -142,20 +141,20 @@
 
 // bookChapterListed says whether the contents list the current chapter: 0 in a \chapter* that does not ask for it.
 \set bookChapterListed {1}
-\def folionumber n {\numeral{\n}}
+\renewcommand{\folionumber}[n]{\numeral{\n}}
 
 // The folio sits centred at the foot of a one-sided book. Two-sided it moves to the
 // outer corner — the edge the reader's thumb turns — which is the left of a verso and
 // the right of a recto, so the two folios of an opening sit at its outer edges.
-\def folio {\folionumber{\pageno}}
+\renewcommand{\folio}{\folionumber{\value{page}}}
 
 // Every page reference — \pageref, an index or glossary entry, a contents line, a
 // solution's "(page N)" — records \thepage as its page ships, so it is defined as the
 // folio itself: a label in the front matter reads ii, as the foot of its page does,
 // and one in the main matter 2.
-\def thepage {\folio}
+\renewcommand{\thepage}{\folio}
 
-\def footline {\inplace\footlinestyle\iftwoside{\ifrecto{\hss\thepage}{\thepage\hss}}{\hss\thepage\hss}}
+\renewcommand{\footline}{\inplace\footlinestyle\iftwoside{\ifrecto{\hss\thepage}{\thepage\hss}}{\hss\thepage\hss}}
 
 // Each division begins on a fresh page — a fresh recto in a two-sided book, so a
 // division that restarts the folio at 1 puts that odd folio on a right-hand page and
@@ -163,21 +162,21 @@
 // leaves chapters unnumbered; \mainmatter restarts arabic folios at 1 and turns
 // chapter numbers on; \backmatter keeps the running folio but unnumbers chapters
 // again (appendix-style matter is set apart by its headings, not its numbers).
-\def frontmatter {
+\newcommand{\frontmatter}{
   \bookOpenPage
-  \set pageno {1}
+  \setcounter{page}{1}
   \global\set bookOpeningPage {0}
   \keep\set bookChaptersNumbered {0}
-  \keep\def folionumber n {\roman{\n}}
+  \keep\renewcommand{\folionumber}[n]{\roman{\n}}
 }
-\def mainmatter {
+\newcommand{\mainmatter}{
   \bookOpenPage
-  \set pageno {1}
+  \setcounter{page}{1}
   \global\set bookOpeningPage {0}
   \keep\set bookChaptersNumbered {1}
-  \keep\def folionumber n {\numeral{\n}}
+  \keep\renewcommand{\folionumber}[n]{\numeral{\n}}
 }
-\def backmatter {
+\newcommand{\backmatter}{
   \bookOpenSide{\chapterside}
   \bookBeginEndMatter
   \keep\set bookChaptersNumbered {0}
@@ -209,17 +208,17 @@
 \set halftitleabove {0pt plus 1fil}
 \set halftitlebelow {0pt plus 2fil}
 \set halftitlesep {8pt}
-\def halftitlelayout title subtitle {
+\newcommand{\halftitlelayout}[title, subtitle]{
   \centerpar{\inplace\halftitlestyle\title}
-  \ifwritten{\subtitle}{\vskip\halftitlesep\centerpar{\inplace\halftitlesubtitlestyle\subtitle}}{}
+  \ifwritten{\subtitle}{\vspace{\halftitlesep}\centerpar{\inplace\halftitlesubtitlestyle\subtitle}}{}
 }
 
-\def halftitle {
+\newcommand{\halftitle}{
   \bookOpenPage
   {
-    \def headline {}
-    \def footline {}
-    \vskip\halftitleabove
+    \renewcommand{\headline}{}
+    \renewcommand{\footline}{}
+    \vspace{\halftitleabove}
     \if {halftitlesubtitle = 1}
       \if {subtitlesize > 0}
         {\halftitlelayout{\reprint{\doctitle}}{\reprint{\docsubtitle}}\par}
@@ -229,8 +228,8 @@
     \else
       {\halftitlelayout{\reprint{\doctitle}}{}\par}
     \fi
-    \vskip\halftitlebelow
-    \eject
+    \vspace{\halftitlebelow}
+    \clearpage
   }
   \bookOpenPage
 }
@@ -252,15 +251,15 @@
 \set titlesep {12pt}
 \set subtitlesep {36pt}
 \set authorsep {14pt}
-\def maketitle {
+\renewcommand{\maketitle}{
   \bookOpenPage
   \bookTitlePage
 }
-\def bookTitlePage {{
-  \def headline {}
-  \def footline {}
+\newcommand{\bookTitlePage}{{
+  \renewcommand{\headline}{}
+  \renewcommand{\footline}{}
   \documentTitleBlock
-  \eject
+  \clearpage
 }}
 
 // The copyright page is the verso of the title, so it is written straight after
@@ -271,15 +270,15 @@
 // but the place is in \copyrightpagestyle. The style is run inside the group and the last
 // paragraph ended there too, since a paragraph is broken with whatever settings stand when
 // it ends.
-\def copyrightpage t {
-  \eject
+\newcommand{\copyrightpage}[t]{
+  \clearpage
   {
-    \def headline {}
-    \def footline {}
+    \renewcommand{\headline}{}
+    \renewcommand{\footline}{}
     \vfill
     \inplace\copyrightpagestyle
     \noindent\ignorespaces\t\par
-    \eject
+    \clearpage
   }
 }
 
@@ -293,24 +292,24 @@
 //     \dedicationstyle     how the text is set (italic)
 //     dedicationabove      the space above it (0.33 of the height of the text)
 //
-// \def dedicationstyle {\scshape} restyles it; \set dedicationabove {1in} raises it. The space
+// \renewcommand{\dedicationstyle}{\scshape} restyles it; \set dedicationabove {1in} raises it. The space
 // is a macro here, so that it is worked out on the page as \geometry has it by then.
-\def dedicationabove {\the{0.33 * vsize}}
+\newcommand{\dedicationabove}{\the{0.33 * vsize}}
 
-\def dedication t {
+\newcommand{\dedication}[t]{
   \bookOpenPage
   {
-    \def headline {}
-    \def footline {}
+    \renewcommand{\headline}{}
+    \renewcommand{\footline}{}
     \inplace\dedicationstyle
-    \vskip \dedicationabove
+    \vspace{\dedicationabove}
     \set parindent {0}
     \set leftskip {0 plus 1fil}
     \set rightskip {0 plus 1fil}
     \set parfillskip {0}
     \noindent\ignorespaces\t\par
     \vfill
-    \eject
+    \clearpage
   }
   \bookOpenPage
 }
@@ -326,7 +325,7 @@
 //
 // The drawing is the body of a \picture the size of the page, so everything in it is
 // placed absolutely: \rect, \line, \path and the rest draw the artwork, and \at puts
-// anything typeset — a title in any \font and \textcolor, or an \includegraphics
+// anything typeset — a title in any typeface, size and color, or an \includegraphics
 // image — at a point of its own. The origin is the bottom-left corner of the page and
 // y runs up. The drawing can read three variables, in points:
 //
@@ -346,36 +345,36 @@
 //
 // A PDF viewer calls the two pages \frontcovername and \backcovername, as it calls the others by their folios, and the
 // sheet of a \coversheet as the front.
-\def frontcovername {Cover}
-\def backcovername {Back Cover}
-\def bookCoverDrawing wide= high= bg body {
+\newcommand{\frontcovername}{Cover}
+\newcommand{\backcovername}{Back Cover}
+\newcommand{\bookCoverDrawing}[wide: value, high: value, bg, body]{
   \set coverbleed = {bleed / 1pt}
-  \picture width:\wide height:\high cut:\coverbleed {
+  \picture[width=\wide, height=\high, cut=\coverbleed]{
     \if {given(bg)}
       \group{\nostroke\fill{\bg}\rect{(-coverbleed, -coverbleed) {wide + 2 * coverbleed} {high + 2 * coverbleed}}}
     \fi
     \body
   }
 }
-\def bookCoverPage bg body {{
+\newcommand{\bookCoverPage}[bg, body]{{
   \set coverwidth = {paperwidth / 1pt}
   \set coverheight = {paperheight / 1pt}
   \bookCoverDrawing{coverwidth}{coverheight}{\bg}{\body}
 }}
-\def frontcover [background:] body {
-  \eject
+\newcommand{\frontcover}[background=, body]{
+  \clearpage
   \if {bookOnCoverSheet}
     \global\setbox sheetfront \hbox{\bookCoverPage{\background}{\body}}
   \else
-    \shipout label:{\frontcovername}{\bookCoverPage{\background}{\body}}
+    \shipout[label={\frontcovername}]{\bookCoverPage{\background}{\body}}
   \fi
 }
-\def backcover [background:] body {
-  \eject
+\newcommand{\backcover}[background=, body]{
+  \clearpage
   \if {bookOnCoverSheet}
     \global\setbox sheetback \hbox{\bookCoverPage{\background}{\body}}
   \else
-    \shipout label:{\backcovername}{\bookCoverPage{\background}{\body}}
+    \shipout[label={\backcovername}]{\bookCoverPage{\background}{\body}}
   \fi
 }
 
@@ -387,7 +386,7 @@
 \set barcodeheight {1.2in}
 \set barcodesep {0.25in}
 \set barcodefill {white}
-\def barcodearea content {
+\newcommand{\barcodearea}[content]{
   \setbox barcodeAreaBox \hbox{\content}
   \if {wd("barcodeAreaBox") > barcodewidth or ht("barcodeAreaBox") + dp("barcodeAreaBox") > barcodeheight}
     \warning{\textbackslash{}barcodearea: what is in it is \the{round((wd("barcodeAreaBox") + 0pt) / 1in, 2)} by \the{round((ht("barcodeAreaBox") + dp("barcodeAreaBox")) / 1in, 2)} inches, and the room that is kept clear is \the{round((barcodewidth + 0pt) / 1in, 2)} by \the{round((barcodeheight + 0pt) / 1in, 2)}}
@@ -395,37 +394,37 @@
   \group{
     \translate{(coverwidth - barcodesep - barcodewidth, barcodesep)}
     \nostroke\fill{\barcodefill}\rect{0 0 \barcodewidth \barcodeheight}
-    \at anchor:center {(barcodewidth / 2, barcodeheight / 2)}{\copy barcodeAreaBox}
+    \at[anchor=center]{(barcodewidth / 2, barcodeheight / 2)}{\copy barcodeAreaBox}
   }
 }
 
 // ---- The cover of a paperback on one sheet -------------------------------------
-// \coversheet spine:0.7in {...} makes the cover as the printer of a paperback wants it: the back cover, the spine and
+// \coversheet[spine=0.7in]{...} makes the cover as the printer of a paperback wants it: the back cover, the spine and
 // the front cover side by side on one sheet, with the bleed around all of it. In its body are the \backcover and the
 // \frontcover of the book, just as they are, and between them \spine[background]{drawing}. Their order does not matter,
 // and one that is left out is left unpainted. The paper of \geometry is a page of the book, as it is in the book itself.
 //
-//     \geometry paper:7.5x9.25 bleed:0.125in marks:on
-//     \coversheet pages:312 pagethickness:0.0025in {
+//     \geometry{paper=7.5x9.25, bleed=0.125in, marks}
+//     \coversheet[pages=312, pagethickness=0.0025in]{
 //       \backcover[navy]{...}
 //       \spine[navy]{\at {(spinelength / 2, spinewidth / 2)}{\thetitle}}
 //       \frontcover[navy]{...}
 //     }
 //
-// The width of the spine is given with spine:, or is worked out from the number of pages and the thickness of one page,
-// half that of a leaf; a last leaf printed on one side counts as two pages. Another formula is written in braces, as in
-// spine:{312 * 0.18 + 4}.
+// The width of the spine is given with spine=, or is worked out from the number of pages and the thickness of one page,
+// half that of a leaf; a last leaf printed on one side counts as two pages. Another formula is written in its place, as in
+// spine=312 * 0.18 + 4.
 //
 // The drawing of the spine is made as it is read, lying on its side: spinelength across, from the head of the book to
 // its foot, and spinewidth high. On the sheet it reads from the top down, as English and American books have it, and with
-// spinetext:up from the foot up, as French and German ones do.
+// spinetext=up from the foot up, as French and German ones do.
 //
 // In a book bound at the right the front is at the left of the sheet, and the back at the right.
 //
-// What the front draws beyond its edge at the spine is cut there, and so are the back and the spine. With marks:on the
+// What the front draws beyond its edge at the spine is cut there, and so are the back and the spine. With marks the
 // sheet has dashed marks where it is to be folded.
 \set bookOnCoverSheet {0}
-\def spine [background:] body {
+\newcommand{\spine}[background=, body]{
   \if {bookOnCoverSheet}
     \global\setbox sheetspine \hbox{\bookCoverDrawing{spinelength}{spinewidth}{\background}{\body}}
   \else
@@ -434,17 +433,17 @@
 }
 // `part` of the cover, a box `x` from the left edge of the sheet, cut at the edge it has at the spine. It goes on
 // under a spine by `sheetunder`, which is drawn over it, so that no paper shows as a hairline between the two.
-\def bookCoverSheetPart x= part {
+\newcommand{\bookCoverSheetPart}[x: value, part]{
   \set cutat = {x - sheetunder}
   \if {not x}\set cutat = {-sheetbleed}\fi
   \group{
     \clip{\rect{(cutat, -sheetbleed) {sheetpage + sheetbleed + sheetunder} {paperheight + 2 * sheetbleed}}}
-    \at anchor:below-left {\x 0}{\part}
+    \at[anchor=below-left]{\x 0}{\part}
   }
 }
-\def bookNoSpineWidth {\error{\textbackslash{}coversheet needs the width of the spine, spine:, or both pages: and pagethickness:}}
-\def coversheet [spine=""] [pages=""] [pagethickness=""] [spinetext:down] body {
-  \eject
+\newcommand{\bookNoSpineWidth}{\error{\textbackslash{}coversheet needs the width of the spine, spine=, or both pages= and pagethickness=}}
+\newcommand{\coversheet}[spine: value = "", pages: value = "", pagethickness: value = "", spinetext=down, body]{
+  \clearpage
   {
     \if {not given(spine)}
       \if {not (given(pages) and given(pagethickness))}\bookNoSpineWidth\fi
@@ -458,7 +457,7 @@
     \global\setbox sheetfront \hbox{}
     \set bookOnCoverSheet {1}
     \body
-    \eject
+    \clearpage
     \set sheetbleed = {bleed / 1pt}
     \set sheetpage = {paperwidth / 1pt}
     \set sheetfold = {sheetpage + spinewidth}
@@ -470,7 +469,7 @@
     \set backat {0}
     \set frontat {\sheetfold}
     \if {pagedir}\set backat {\sheetfold}\set frontat {0}\fi
-    \shipout label:{\frontcovername} folds:{\sheetpage \sheetfold}{\picture width:\paperwidth height:\paperheight {
+    \shipout[label={\frontcovername}, folds={\sheetpage \sheetfold}]{\picture[width=\paperwidth, height=\paperheight]{
       \bookCoverSheetPart{backat}{\box sheetback}
       \bookCoverSheetPart{frontat}{\box sheetfront}
       \group{
@@ -482,7 +481,7 @@
         \else
           \error{\textbackslash{}coversheet: spinetext is down or up, not '\spinetext'}
         \fi\fi
-        \at anchor:below-left {0 0}{\box sheetspine}
+        \at[anchor=below-left]{0 0}{\box sheetspine}
       }
     }}
   }
@@ -495,29 +494,29 @@
 // itself for cross-references (a \label after it prints the roman numeral, \autoref
 // "Part II", \nameref the title) and files a contents entry at level -1, above the
 // chapters' level 0; \part* is the title alone, with no number and no entry. The page is left open
-// (no \eject here) so a \label written right after the part lands on the part's own
+// (no \clearpage here) so a \label written right after the part lands on the part's own
 // page; the next division's \bookOpenPage closes it.
 //
 // The names of its settings and its layout are those of a section with part for section, and
 // \partname is the word before the number, here and in the contents. The space above and below
 // stretches without limit, and the foot of a page that is not filled stretches as much again, so
 // the heading is a third of the way down. \set partabove {0pt plus 2fil} has it in the middle.
-\def thepart {\Roman{\value{part}}}
-\def partname {Part}
+\newcommand{\thepart}{\Roman{part}}
+\newcommand{\partname}{Part}
 
 \set partabove {0pt plus 1fil}
 \set partbelow {0pt plus 1fil}
 \set partnumbersep {24pt}
-\def partlayout num title {
-  \if {given(num)}\centerline{\inplace\partstyle\inplace\partnumberstyle\partname \num}\vskip\partnumbersep\fi
+\newcommand{\partlayout}[num, title]{
+  \if {given(num)}\centerline{\inplace\partstyle\inplace\partnumberstyle\partname \num}\vspace{\partnumbersep}\fi
   \centerpar{\inplace\partstyle\title}
 }
 
-\def part * [short:] t {
+\newcommand{\part}[*, short=, t]{
   \bookOpening{\partside}
   \mark{}
   \submark{}
-  \vskip \partabove
+  \vspace{\partabove}
   \if {star}
     \headinglabel{}{}{\t}{\short}
     \headingset{\partlayout{}{\t}}
@@ -528,7 +527,7 @@
     \headingset{\partlayout{\thepart}{\t}}
     \contentsentry{-1}{\thepart}{\currentlabelname}
   \fi
-  \vskip \partbelow
+  \vspace{\partbelow}
 }
 
 // ---- Chapters ------------------------------------------------------------------
@@ -543,7 +542,7 @@
 // layout have the names of a section's, with chapter for section. A chapter without a number
 // (front or back matter, or starred) still records its title for a following \label, so
 // \nameref names it, and \ref to it is warned of rather than given the number of whatever came before.
-\def thechapter {\numeral{\value{chapter}}}
+\newcommand{\thechapter}{\numeral{\value{chapter}}}
 
 // The word a numbered chapter is announced by, and the form of its number. Both are
 // macros because \appendix swaps them: the chapters after it read "Appendix A", "Appendix
@@ -551,19 +550,19 @@
 // written exactly as before. Everything built on the chapter number — the section numbers,
 // the float captions, the contents entries — reads \thechapter rather than the counter, so
 // the switch carries through all of them from this one place.
-\def chaptername {Chapter}
+\newcommand{\chaptername}{Chapter}
 
-\def appendix {
+\renewcommand{\appendix}{
   \bookOpenSide{\chapterside}
   \bookBeginEndMatter
   \setcounter{chapter}{0}
-  \keep\def chaptername {\appendixname}
-  \keep\def thechapter {\Alph{\value{chapter}}}
+  \keep\renewcommand{\chaptername}{\appendixname}
+  \keep\renewcommand{\thechapter}{\Alph{chapter}}
 }
 
 // An unnumbered \chapter of the front or back matter (a preface, the solutions) has a
 // contents line with no number, as in LaTeX. A \chapter* has none, wherever it is, unless it says
-// \chapter* contents:on {Introduction}: that is a chapter of the main matter without a number that the contents list.
+// \chapter*[contents]{Introduction}: that is a chapter of the main matter without a number that the contents list.
 // The sections of a chapter without a number have none either, as in memoir and KOMA-Script, rather than 0.1 or the
 // next of the chapter before. The contents list them where they list the chapter: under a chapter that is not there they
 // would stand as sections of the one before it.
@@ -571,13 +570,13 @@
 // outline (the viewer's bookmark sidebar) — the introduction, the solutions, the
 // bibliography and the index all are. In the back matter of a book with parts it is
 // listed beside the parts rather than inside the last of them. \bookChapterBookmark lists it, so the
-// contents line of such a chapter is kept out of the outline, with outline:off.
-\def bookChapterBookmark t {
+// contents line of such a chapter is kept out of the outline, with outline=false.
+\newcommand{\bookChapterBookmark}[t]{
   \if {bookChaptersNumbered = 1}
     \pdfbookmark{\t}
   \else
     \if {value("part") > 0}
-      \pdfbookmark level:-1 {\t}
+      \pdfbookmark[-1]{\t}
     \else
       \pdfbookmark{\t}
     \fi
@@ -588,36 +587,35 @@
 // in the contents, once, by the space contentsendmatterabove, and stand beside the parts in the outline.
 \set bookEndMatter {0}
 \set bookEndMatterGapDue {0}
-\def bookBeginEndMatter {
+\newcommand{\bookBeginEndMatter}{
   \if {value("part") > 0}
     \if {not bookEndMatter}\global\set bookEndMatterGapDue {1}\fi
     \global\set bookEndMatter {1}
   \fi
 }
-\def bookEndMatterGap {
+\newcommand{\bookEndMatterGap}{
   \if {bookEndMatterGapDue}
-    \addcontentsline outline:off {contents}{-2}{}{}
+    \addlistentry[outline=false]{contents}{-2}{}{}
     \global\set bookEndMatterGapDue {0}
   \fi
 }
-\def bookListChapter {\bookEndMatterGap\contentsentry outline:off {0}{}{\currentlabelname}}
-\def sectionsnumbered {\the{bookChapterNumbered}}
-\def sectionslisted {\the{bookChapterListed}}
+\newcommand{\bookListChapter}{\bookEndMatterGap\contentsentry[outline=false]{0}{}{\currentlabelname}}
+\renewcommand{\sectionsnumbered}{\the{bookChapterNumbered}}
+\renewcommand{\sectionslisted}{\the{bookChapterListed}}
 
 \set chapterabove {36pt}
 \set chapterbelow {20pt plus 4pt minus 2pt}
 \set chapternumbersep {8pt}
-\def chapterlayout num title {
-  \if {given(num)}\leftline{\inplace\chapterstyle\inplace\chapternumberstyle\chaptername \num}\vskip\chapternumbersep\fi
+\newcommand{\chapterlayout}[num, title]{
+  \if {given(num)}\leftline{\inplace\chapterstyle\inplace\chapternumberstyle\chaptername \num}\vspace{\chapternumbersep}\fi
   \leftpar{\inplace\chapterstyle\title}
 }
 
-\def chapter * [short:] [contents:off] t {
-  \if {contents != "on" and contents != "off"}\error{\textbackslash{}chapter: contents: is on or off, not '\contents'}\fi
+\newcommand{\chapter}[*, short=, contents=false, t]{
   \bookOpening{\chapterside}
   \global\set documentChaptersBegun = {documentChaptersBegun + 1}
   \submark{}
-  \vskip \chapterabove
+  \vspace{\chapterabove}
   \global\set bookChapterNumbered {0}
   \global\set bookChapterListed {1}
   \for\bookCounted{\seq{figure table listing equation}}{
@@ -632,8 +630,8 @@
     \headingset{\chapterlayout{\thechapter}{\t}}
     \bookEndMatterGap
     \if {bookEndMatter}
-      \contentsentry outline:off {0}{\thechapter}{\currentlabelname}
-      \pdfbookmark level:-1 {\thechapter~\currentlabelname}
+      \contentsentry[outline=false]{0}{\thechapter}{\currentlabelname}
+      \pdfbookmark[-1]{\thechapter~\currentlabelname}
     \else
       \contentsentry{0}{\thechapter}{\currentlabelname}
     \fi
@@ -641,7 +639,7 @@
     \headinglabel{}{}{\t}{\short}
     \headingset{\chapterlayout{}{\t}}
     \if {star}
-      \if {contents = "on"}\bookListChapter\else\global\set bookChapterListed {0}\fi
+      \if {contents}\bookListChapter\else\global\set bookChapterListed {0}\fi
     \else
       \bookListChapter
     \fi
@@ -680,10 +678,10 @@
 // whole measure (not by 1fil) and the last line gets no \parfillskip, so the line
 // breaker sees a short line as costly wherever it falls and evens the lines out —
 // no long last line under two short ones, and no lone word either. In the source a
-// shape span (the \italic{Title}) of up to 32 characters is never broken inside
+// shape span (the \textit{Title}) of up to 32 characters is never broken inside
 // (shapebreaklimit), so a short title stays whole: "The Humble Programmer", not
 // "The" at the end of one line and "Humble Programmer" on the next.
-\def epigraphlayout text source {
+\newcommand{\epigraphlayout}[text, source]{
   \set epigraphindent = {hsize * (1 - epigraphwidth)}
   \set epigraphmeasure = {hsize * epigraphwidth}
   \set leftskip {\epigraphindent}
@@ -693,14 +691,14 @@
   \set parskip {0}
   {\inplace\epigraphstyle\noindent\text\par}
   \ifwritten{\source}{
-    \vskip\epigraphtextsep
+    \vspace{\epigraphtextsep}
     \set leftskip {\epigraphindent plus \epigraphmeasure}
     \set rightskip {0}
     \set shapebreaklimit {32}
     {\inplace\epigraphsourcestyle\noindent--- \source\par}
   }{}
 }
-\def epigraph text source {
+\newcommand{\epigraph}[text, source]{
   \par
   \headingset{\epigraphlayout{\text}{\source}}
   \headingend{\epigraphbelow}
@@ -733,20 +731,20 @@
 // A chapter clears the second stream before anything else on its opening page, so the
 // recto it opens on, and the recto of an opening before the first section, carries no
 // head rather than the last section of the chapter before.
-\def headline {\if {bookOpeningPage != pageno}\runninghead\fi}
-\def runninghead {\inplace\headlinestyle\iftwoside{\ifrecto{\hfil\the\headsubmark\hfil}{\hfil\the\firstmark\hfil}}{\hfil\the\firstmark\hfil}}
+\renewcommand{\headline}{\if {bookOpeningPage != value("page")}\runninghead\fi}
+\newcommand{\runninghead}{\inplace\headlinestyle\iftwoside{\ifrecto{\hfil\the\headsubmark\hfil}{\hfil\the\firstmark\hfil}}{\hfil\the\firstmark\hfil}}
 
 // ---- Sectioning within a chapter -----------------------------------------------
 // A book numbers sections within the chapter, so a section reads 1.1 and a subsection 1.1.1. All that prints or records the
 // number of a section takes it from \thesection, and the levels below build on that, so this one macro is the whole change:
 // \section, \subsection, their starred forms and their \label and \autoref are those of the document package.
-\def thesection {\thechapter.\numeral{\value{section}}}
+\renewcommand{\thesection}{\thechapter.\numeral{\value{section}}}
 
 // Within a chapter a counter has the chapter's number before its own, Equation 5.1 and Figure 5.1. A chapter without a number,
 // as one of the front matter, has none to give, so what is counted there is 1, 2, 3, from 1 in each such chapter, and before
 // the first chapter too.
 \let\bookSectioningNumber\headingnumber
-\def headingnumber name {\if {name = "chapter"}\if {bookChapterNumbered = 1}\thechapter\else{}\fi\else\bookSectioningNumber{\name}\fi}
+\renewcommand{\headingnumber}[name]{\if {name = "chapter"}\if {bookChapterNumbered = 1}\thechapter\else{}\fi\else\bookSectioningNumber{\name}\fi}
 
 // ---- Contents, lists, bibliography and index headings --------------------------
 // The document package opens its contents, its lists of figures and tables, its
@@ -767,14 +765,14 @@
 \set contentspartabove {12pt plus 2pt}
 \set contentspartindent {0}
 \set contentspartnumbersep {8}
-\def contentspartlayout num title page {
+\newcommand{\contentspartlayout}[num, title, page]{
   \contentsline{\contentspartstyle}{\contentspartindent}{\contentspartnumbersep}{\if {given(num)}\partname \num\fi}{\title}{\page}
 }
 
 \set contentschapterabove {0pt}
 \set contentschapterindent {0}
 \set contentschapternumbersep {8}
-\def contentschapterlayout num title page {
+\newcommand{\contentschapterlayout}[num, title, page]{
   \contentsline{\contentschapterstyle}{\contentschapterindent}{\contentschapternumbersep}{\num}{\title}{\page}
 }
 
@@ -787,7 +785,7 @@
 \set contentsendmatterabove {12pt plus 2pt}
 
 \let\bookSectionContentsFormat\contentsformat
-\def contentsformat lvl= num ttl pg {
+\renewcommand{\contentsformat}[lvl: value, num, ttl, pg]{
   \if {lvl < 0}
     \if {lvl = -2}
       \addvspace\contentsendmatterabove
@@ -803,28 +801,28 @@
   \fi
 }
 
-\def tableofcontents {
+\renewcommand{\tableofcontents}{
   \chapter*{\contentsname}
   \listentries{contents}
 }
-\def listoffigures {
-  \chapter*{\listoffiguresname}
+\renewcommand{\listoffigures}{
+  \chapter*{\listfigurename}
   \listentries{figurelist}
 }
-\def listoftables {
-  \chapter*{\listoftablesname}
+\renewcommand{\listoftables}{
+  \chapter*{\listtablename}
   \listentries{tablelist}
 }
-\def listoflistings {
+\renewcommand{\listoflistings}{
   \chapter*{\listoflistingsname}
   \listentries{listinglist}
 }
-\def bibliographyname {Bibliography}
+\renewcommand{\refname}{Bibliography}
 
 // A printed book's web addresses look like its text: \href and \url draw in the
 // surrounding colour (set urlcolor, or linkcolor for internal links, to colour them
 // for a screen edition).
 \set urlcolor {}
-\def bibliographyheading {\chapter* contents:on {\bibliographyname}}
-\def indexheading {\chapter* contents:on {\indexname}}
-\def glossaryheading {\chapter* contents:on {\glossaryname}}
+\renewcommand{\bibliographyheading}{\chapter*[contents]{\refname}}
+\renewcommand{\indexheading}{\chapter*[contents]{\indexname}}
+\renewcommand{\glossaryheading}{\chapter*[contents]{\glossaryname}}

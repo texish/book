@@ -12,7 +12,7 @@ import texish.testing.{
 
 // The quotation that opens a chapter of `book`: `\epigraph`.
 
-private val chapter = "\\geometry twoside:off\n\\mainmatter\n\\chapter{One}\n"
+private val chapter = "\\geometry{twoside=false}\n\\mainmatter\n\\chapter{One}\n"
 
 @test(
   "an epigraph is at the right on a narrower measure, its source at the right edge after a dash"
@@ -45,17 +45,17 @@ afterEpigraph()
     ("\\mainmatter\n\\chapter{One}", "\n"),
   ]
     val pages =
-      book(s"\\geometry twoside:off\n$heading\n${source}Firstpara\n\nSecondpara")
+      book(s"\\geometry{twoside=false}\n$heading\n${source}Firstpara\n\nSecondpara")
     assertEq(pages.x("Firstpara"), pages.margin)
     assertEq(pages.x("Secondpara"), pages.margin + 15.0)
 
 private val abstracting = """
-  \\use{book}
-  \\geometry paper:7.5x9.25 inner:0.875in outer:0.625in top:0.75in bottom:0.75in twoside:off
+  \\usepackage{book}
+  \\geometry{paper=7.5x9.25, inner=0.875in, outer=0.625in, top=0.75in, bottom=0.75in, twoside=false}
   \\mainmatter
   \\chapter{Functions}
   \\epigraph{The purpose of abstracting is not to be vague, but to create a new semantic level in which
-  one can be absolutely precise.}{Edsger W. Dijkstra, \\italic{The Humble Programmer} (1972)}
+  one can be absolutely precise.}{Edsger W. Dijkstra, \\textit{The Humble Programmer} (1972)}
   body
 
   """
@@ -75,14 +75,16 @@ balanced()
   )
 
 private val opened =
-  "\\geometry twoside:off\n\\mainmatter\\chapter{One}\\epigraph{Quoted}{Source}\nBODY"
+  "\\geometry{twoside=false}\n\\mainmatter\\chapter{One}\\epigraph{Quoted}{Source}\nBODY"
 
 @test("an epigraph and its source have a style each, and the spaces are settings")
 epigraphSettings()
   val plain = book(opened)
-  val pages = book("\\def epigraphstyle {\\bfseries}\\def epigraphsourcestyle {\\itshape}"
-    + "\\set epigraphtextsep {23pt}\\set epigraphbelow {58}\\set epigraphwidth {0.3}"
-    + opened)
+  val pages = book(
+    "\\renewcommand{\\epigraphstyle}{\\bfseries}\\renewcommand{\\epigraphsourcestyle}{\\itshape}"
+      + "\\set epigraphtextsep {23pt}\\set epigraphbelow {58}\\set epigraphwidth {0.3}"
+      + opened
+  )
   assert(pages.at("Quoted").styled("bold") and not pages.at("Quoted").styled("italic"))
   assert(pages.at("Source").styled("italic") and not plain.at("Source").styled("italic"))
   gap(of: Pages, upper: string, lower: string) -> real = of.y(lower) - of.y(upper)
@@ -93,7 +95,7 @@ epigraphSettings()
 
 @test("the layout of an epigraph is given its text and its source, and the text after it is flush")
 epigraphLayouts()
-  val layout = "\\def epigraphlayout text source {\\leftline{\\source: \\text}}"
+  val layout = "\\renewcommand{\\epigraphlayout}[text, source]{\\leftline{\\source: \\text}}"
   val pages = book(layout + opened)
   assertHas(pages.text, "Source: Quoted")
   assertEq(pages.x("BODY"), pages.margin)

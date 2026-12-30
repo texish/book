@@ -49,13 +49,13 @@ appendixChapters()
 
 @test("the head names the chapter on the pages after its first")
 chapterHead()
-  val pages = book("\\mainmatter\n\\chapter{First}\nbody\n\n\\vfill\\eject more")
+  val pages = book("\\mainmatter\n\\chapter{First}\nbody\n\n\\vfill\\clearpage more")
   assertEq(pages.heads.filter(_.sheet == 1).map(_.text), ["First"])
   assert(pages.heads.forall(_.styled("italic")))
 
 @test("the pages of the front matter have roman numbers, and the main matter starts at 1")
 matterNumbers()
-  val pages = book("\\frontmatter\nfront\n\n\\mainmatter\nmain\n\n\\vfill\\eject")
+  val pages = book("\\frontmatter\nfront\n\n\\mainmatter\nmain\n\n\\vfill\\clearpage")
   assertEq(pages.folios.map(_.text), ["i", "1"])
 
 // A main matter whose first page no chapter begins, and a chapter after it.
@@ -72,13 +72,13 @@ twoSided()
   assertEq(single.number("twoside"), 0.0)
   assertEq(single.folios.map(_.text), ["1", "2"])
   assertEq(single.sheets.length, 2)
-  val resized = book("\\geometry paper:a5 margin:20mm\n" + chapterAfterOnePage)
+  val resized = book("\\geometry{a5paper, margin=20mm}\n" + chapterAfterOnePage)
   assertEq(resized.number("twoside"), 1.0)
   assertEq(resized.folios.map(_.text), ["1", "3"])
 
 @test("the number of a page is at its outer corner, or in the middle in a book of one side")
 cornerNumbers()
-  val source = "\\mainmatter\none\n\n\\vfill\\eject\ntwo\n\n\\vfill\\eject\nthree"
+  val source = "\\mainmatter\none\n\n\\vfill\\clearpage\ntwo\n\n\\vfill\\clearpage\nthree"
   val pages = book(source)
   val right = pages.margin + pages.number("hsize") - 6.0
   assertEq(pages.folios.map(_.text), ["1", "2", "3"])
@@ -86,7 +86,7 @@ cornerNumbers()
   val single = book(oneSided + source)
   for folio in single.folios do assertNear(folio.x, (single.margin + right) / 2.0)
   val uneven =
-    book("\\geometry paperwidth:600pt twoside:on inner:100pt outer:50pt\n\\mainmatter\none\n\\eject\ntwo")
+    book("\\geometry{paperwidth=600pt, twoside, inner=100pt, outer=50pt}\n\\mainmatter\none\n\\clearpage\ntwo")
   assertEq(uneven.folios.map(word -> (word.text, word.x)), [("1", 544.0), ("2", 50.0)])
 
 @test("a title of a chapter too long for its line is broken at the left margin")
@@ -115,9 +115,9 @@ unnumberedInContents()
 
 @test("the glossary, the index and the list of works are in the contents")
 backInContents()
-  val contents = settledBook("\\use{glossary}\n"
+  val contents = settledBook("\\usepackage{glossary}\n"
     + oneSided
-    + "\\glossaryentry {term}{A word.}\n\\frontmatter\n\\tableofcontents\n\\mainmatter\n\\chapter{One}\nA \\term{term}.\\index{term}\n\n\\backmatter\n\\printglossary\n\\printindex\\begin{thebibliography}\\bibitem{a} A.\\end{thebibliography}").texts(0)
+    + "\\newglossaryentry{term}{description={A word.}}\n\\frontmatter\n\\tableofcontents\n\\mainmatter\n\\chapter{One}\nA \\gls{term}.\\index{term}\n\n\\backmatter\n\\printglossary\n\\printindex\\begin{thebibliography}{99}\\bibitem{a} A.\\end{thebibliography}").texts(0)
   assertEq(
     ["Glossary", "Index", "Bibliography"].map(entry -> pageAfter(contents, entry)),
     ["2", "3", "4"],
@@ -126,14 +126,14 @@ backInContents()
 @test("a page in the front matter is referred to by its roman number")
 romanReference()
   val pages = settledBook(oneSided
-    + "\\frontmatter\n\\chapter*{Preface}\nfirst\n\n\\vfill\\eject\nsecond\\label{pre}\n\n\\mainmatter\n\\chapter{One}\nmain\\label{one}\n\nsee \\pageref{pre} and \\pageref{one}")
+    + "\\frontmatter\n\\chapter*{Preface}\nfirst\n\n\\vfill\\clearpage\nsecond\\label{pre}\n\n\\mainmatter\n\\chapter{One}\nmain\\label{one}\n\nsee \\pageref{pre} and \\pageref{one}")
   assertEq(pages.folios.map(_.text), ["i", "ii", "1"])
   assertHas(pages.texts.last, "see ii and 1")
 
 @test("the index lists a page of the front matter by its roman number")
 romanIndex()
   val text = settledBook(oneSided
-    + "\\frontmatter\n\\chapter*{Preface}\nfirst\n\n\\vfill\\eject\nAlpha\\index{Alpha}\n\n\\mainmatter\n\\chapter{One}\nBeta\\index{Beta}\n\n\\backmatter\n\\printindex").texts.last
+    + "\\frontmatter\n\\chapter*{Preface}\nfirst\n\n\\vfill\\clearpage\nAlpha\\index{Alpha}\n\n\\mainmatter\n\\chapter{One}\nBeta\\index{Beta}\n\n\\backmatter\n\\printindex").texts.last
   assertHas(text, "Alpha, ii", "Beta, 1")
 
 @test("the contents list a page of the front matter by its roman number")
@@ -235,7 +235,7 @@ chapterSides()
   "a chapter without a number is in the contents where it says so, and its sections have no numbers"
 )
 listedWithoutNumber()
-  val b = settledBook(raw"\tableofcontents\mainmatter\chapter* contents:on {Introduction}\label{i}\section{Aim}\chapter{Water}"
+  val b = settledBook(raw"\tableofcontents\mainmatter\chapter*[contents]{Introduction}\label{i}\section{Aim}\chapter{Water}"
     + raw"\section{Salt}\chapter*{Pause}\section{Rest}See \autoref{i} and \autoref{w}.\chapter{Wind}\label{w}")
   assertOrder(b.texts(0), "Introduction", "Aim", "Water", "1.1", "Salt", "Wind")
   assertLacks(b.texts(0), "Pause", "Rest", "0.1", "1.2")
@@ -329,9 +329,7 @@ More
   "a command of the document called \\opening takes its argument, and a chapter opens on its page"
 )
 ownOpening()
-  val pages = book(
-    "\\def opening t {\\par<\\t>\\par}\\mainmatter\\chapter{One}\\opening{Hello}\\chapter{Two}body"
-  )
+  val pages = book("\\newcommand{\\opening}[t]{\\par<\\t>\\par}\\mainmatter\\chapter{One}\\opening{Hello}\\chapter{Two}body")
   assertHas(pages.text, "Chapter 1", "<Hello>", "Chapter 2")
   assertLacks(pages.text, "right")
   // no running head on the pages the chapters open on
@@ -359,8 +357,6 @@ partPlace()
 
 @test("\\partname is the word for a part on its page, in the contents and in a reference")
 partWord()
-  val pages = settledBook(
-    "\\def partname {Book}\\tableofcontents\\part{Early}\\label{p}\\chapter{One}See \\autoref{p}."
-  )
+  val pages = settledBook("\\renewcommand{\\partname}{Book}\\tableofcontents\\part{Early}\\label{p}\\chapter{One}See \\autoref{p}.")
   assertHas(pages.text, "Book I Early", "See Book I.")
   assertLacks(pages.text, "Part")
