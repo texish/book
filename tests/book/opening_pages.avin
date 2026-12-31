@@ -163,15 +163,14 @@ sheetLabels()
 
 // A book of pages 360 by 504 with a cover on one sheet, whose spine is as `spine` says.
 private coverSheet(options: string, body: string = usual) -> Pages =
-  book("\\title{Name}\n\\geometry{paper=5x7, bleed=9pt, marks}\n\\coversheet "
-    + s"$options {$body}")
+  book("\\title{Name}\n\\geometry{paper=5x7, bleed=9pt, marks}\n\\coversheet" + s"$options{$body}")
 
 private val usual =
   "\\frontcover[navy]{\\at[anchor=baseline]{10 20}{Front\\the\\coverwidth}}\n\\spine[navy]{\\at[anchor=baseline]{30 5}{Spine}\\at[anchor=baseline]{30 5}{\\the\\spinelength-\\the\\spinewidth}}\n\\backcover[navy]{\\at[anchor=baseline]{10 20}{Back}}"
 
 @test("the back, the spine and the front of a cover are side by side on one sheet")
 coverOnOneSheet()
-  val pages = coverSheet("spine:40pt")
+  val pages = coverSheet("[spine=40pt]")
   val sheet = pages.run.printed.head
   assertEq(pages.run.printed.length, 1)
   assertEq((sheet.page.width, sheet.page.height, sheet.marks), (760.0, 504.0, true))
@@ -191,12 +190,12 @@ coverOnOneSheet()
 
   // covers that a book has in macros, each in a group so that its names stay its own
   val inGroups =
-    coverSheet("spine:40pt", usual.lines.map(part -> "{" + part + "}").toVector.mkString("\n"))
+    coverSheet("[spine=40pt]", usual.lines.map(part -> "{" + part + "}").toVector.mkString("\n"))
   assertEq(inGroups.strings(0).sorted, pages.strings(0).sorted)
 
 @test("the spine of a cover can be read from the foot up, in any order of the three parts")
 spineUp()
-  val pages = coverSheet("spine:40pt spinetext:up", usual.lines.toVector.reverse.mkString("\n"))
+  val pages = coverSheet("[spine=40pt, spinetext=up]", usual.lines.toVector.reverse.mkString("\n"))
   val spine = pages.run.wordsOn(0).find(_.text == "Spine").get
   assertNear(spine.x, 395.0)
   assertNear(spine.y, 474.0)
@@ -207,10 +206,10 @@ spineUp()
 @test("the width of the spine is worked out from the pages, and a last leaf counts as two")
 spineFromPages()
   width(options: string) -> real = coverSheet(options).run.printed.head.page.width - 720.0
-  assertNear(width("pages:200 pagethickness:0.0025in"), 36.0)
-  assertNear(width("pages:199 pagethickness:0.0025in"), 36.0)
-  assertNear(width("pages:201 pagethickness:0.0025in"), 36.36)
-  assertNear(width(raw"spine:{\the{100 * 0.3}}"), 30.0)
+  assertNear(width("[pages=200, pagethickness=0.0025in]"), 36.0)
+  assertNear(width("[pages=199, pagethickness=0.0025in]"), 36.0)
+  assertNear(width("[pages=201, pagethickness=0.0025in]"), 36.36)
+  assertNear(width(raw"[spine={\the{100 * 0.3}}]"), 30.0)
 
 @test("a cover may have no back or no spine, and leaves the book after it as it was")
 partOfCover()
@@ -261,7 +260,7 @@ coverFromTheRight()
 @test("a picture on a cover that is larger than the page is cut, with nothing said, and the page is as large as ever")
 largePicture()
   val drawn = raw"{\at[anchor=center]{180 252}{\vrule[width=500pt, height=700pt]}}"
-  for command in ["frontcover", "backcover", "coversheet spine:9pt {\\frontcover"]
+  for command in ["frontcover", "backcover", "coversheet[spine=9pt]{\\frontcover"]
     val end = if command contains "{" then "}" else ""
     val pages = book(s"\\geometry{paper=5x7}\n\\$command$drawn$end\n\\mainmatter\nbody")
     assertEq(pages.run.warnings, [], command)
@@ -275,7 +274,7 @@ largePicture()
 underTheSpine()
   // how far from the left each part that is cut begins and ends
   cuts(body: string) -> Vector[(real, real)] =
-    coverSheet("spine:40pt", body).run.drawn(0).ops.flatMap(op -> op match
+    coverSheet("[spine=40pt]", body).run.drawn(0).ops.flatMap(op -> op match
       Clipped(path, _) ->
         val across = path.flatMap(step -> step match
           MoveTo(x, _) -> Some(x)
