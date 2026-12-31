@@ -1,7 +1,7 @@
 # book
 
 `book` sets a book: chapters and parts, the opening pages, a running head, and the cover, also as one sheet for the printer of a
-paperback.
+paperback. Where a book says nothing it looks as one of LaTeX's class `book` does.
 
 ```text
 \usepackage{book}
@@ -76,9 +76,13 @@ A book of several files has a main file with the lines above and `\input{walk}` 
 - Chapters stand above the sections, and parts above the chapters.
 - Sections, figures, tables, listings and equations are numbered within the chapter: Section 1.2, Figure 1.1. In a chapter without a number they
   are counted without one before them, and its sections have no numbers.
-- The document is printed on both sides: the margins change sides, and the page number is at the outer edge. `\geometry{twoside=false}` makes it
+- Numbers go down to the subsection, 1.1.1, and so do the contents. `\setcounter{secnumdepth}{3}` and `\setcounter{tocdepth}{3}` have the
+  subsubsections too. A chapter is level 0 and a part -1.
+- The document is printed on both sides: the margins change sides, and the outer one is the wider. `\geometry{twoside=false}` makes it
   one-sided.
-- There is a running head.
+- There is a running head, with the page number at its outer edge.
+- `\maketitle` gives the title a page of its own.
+- A `\marginpar` is as wide as the outer margin has room for, from 50 to 125 points.
 - The contents, the lists of figures and tables, the bibliography, the glossary and the index each begin a chapter.
 - The list of works is called "Bibliography", and web addresses have the color of the text.
 
@@ -242,10 +246,30 @@ In a book with parts, the appendices and the back matter are set off from the la
 
 ## The running head and the page number
 
-A page on which a chapter or a part opens has no running head. On the others, a book printed on both sides has the title of the chapter on the left-hand page
-and that of the section on the right-hand page; it is the section in which the page begins. A one-sided book has the title of the chapter.
+A page on which a chapter or a part opens has no running head, and its number in the middle of the foot. On the others the number is at the outer edge of the
+head, and at the inner edge a book printed on both sides has the chapter on the left-hand page, "CHAPTER 1. TIDES", and the section on the right-hand page,
+"1.2. LOW WATER"; it is the section in which the page begins. A one-sided book has the chapter. The empty page before a chapter has nothing on it.
 
-To make another, define `\runninghead`, and `\footline` for the foot:
+A long title in capitals may be wider than the page, and there is a warning then. Give the chapter a short one:
+
+```texish
+\chapter[Of Tides]{Of the Tides, and of What the Sea Leaves on the Sand When It Goes Out}
+Text. \clearpage
+The head says "Chapter 1. Of Tides", in capitals.
+```
+
+`\chapterheadlayout` and `\sectionheadlayout` say how a chapter and a section are named there. Each is given the number, "Chapter 1" or "1.2", which is
+empty where there is none, and the title. This has the title alone, as it is written:
+
+```texish
+\renewcommand{\chapterheadlayout}[num, title]{\title}
+\renewcommand{\sectionheadlayout}[num, title]{\title}
+\chapter{The Walk}
+Text. \clearpage
+More text.
+```
+
+To make another head, define `\runninghead`, and `\footline` for the foot. The page number is a part of the first, so write `\thepage` in one of them:
 
 ```texish
 \geometry{a5paper, margin=18mm}
@@ -263,7 +287,8 @@ that begins on it. `\ifrecto` is told under [Printing on both sides](https://git
 
 ## The size of the page
 
-The paper and the margins are set with `\geometry`, after `\usepackage{book}`:
+The text and the margins go by the paper, as in LaTeX: on letter paper the text is 345 by 550 points, with 107 points at the spine and 160 outside. The paper
+and margins of your own are set with `\geometry`, after `\usepackage{book}`:
 
 ```texish
 \geometry{paper=6x9, inner=0.9in, outer=0.7in, top=0.8in, bottom=0.8in}
@@ -372,11 +397,11 @@ the headings, and the rest is in the main family of the document.
 
 | Name | What it is | `chapter` | `part` |
 |---|---|---|---|
-| `\…style` | the title | `\headingfont` 24 bold | `\headingfont` 28 bold |
-| `\…numberstyle` | the word and the number, over that | `\headingfont` 14 bold | `\headingfont` 18 bold |
-| `…above` | the space above | 36pt | 0pt plus 1fil |
-| `…below` | the space below | 20pt plus 4pt minus 2pt | 0pt plus 1fil |
-| `…numbersep` | between the number and the title | 8pt | 24pt |
+| `\…style` | the title | `\headingfont` `\Huge` bold | the same |
+| `\…numberstyle` | the word and the number, over that | `\headingfont` `\huge` bold | the same |
+| `…above` | the space above, from the first line of the page | 50pt | 0pt plus 1fil |
+| `…below` | the space below | 40pt | 0pt plus 1fil |
+| `…numbersep` | between the number and the title | 20pt | 20pt |
 | `\…layout{num}{title}` | the arrangement | flush left | centered |
 | `\…name` | the word | Chapter | Part |
 | `…side` | the page it opens on, `right` or `any` | `right` | `right` |
@@ -390,10 +415,10 @@ heading, in references and in the contents. So it is with the [other numbers of 
 
 | Name | What it is | Default |
 |---|---|---|
-| `\titlestyle`, `\subtitlestyle` | the title page | `\headingfont` 24 bold and 16 regular |
-| `\authorstyle`, `\datestyle` | its other lines | main family, 14 and 12 regular |
-| `titlesep`, `subtitlesep`, `authorsep` | the spaces between them | 12pt, 36pt, 14pt |
-| `titleblockabove`, `titleblockbelow` | the space above and below | 0pt plus 1fil |
+| `\titlestyle`, `\subtitlestyle` | the title page | `\headingfont` `\LARGE` and 13, as in `document` |
+| `\authorstyle`, `\datestyle` | its other lines | main family `\large`, as in `document` |
+| `titlesep`, `subtitlesep`, `authorsep` | the spaces between them | .2em, 3em, 1.5em |
+| `titleblockabove`, `titleblockbelow` | the space above and below | 60pt plus 1fil; 19.6pt plus 1fil |
 | `\halftitlestyle`, `\halftitlesubtitlestyle` | the half-title | `\headingfont` 17 and 12 regular |
 | `halftitlesubtitle` | 1: the subtitle is there too | 0 |
 | `halftitlesep` | between the two | 8pt |
@@ -412,17 +437,23 @@ heading, in references and in the contents. So it is with the [other numbers of 
 | `epigraphtextsep` | between the text and the source | 3pt |
 | `epigraphbelow` | the space below | 18 |
 | `\epigraphlayout{text}{source}` | the arrangement | at the right |
-| `\headlinestyle` | the running head | main family, 9 italic |
-| `\runninghead` | its layout | centered |
-| `\footlinestyle` | the page number | main family, 10 regular |
+| `\headlinestyle` | the running head | main family, 10 slanted |
+| `\runninghead` | its layout | the page number outside, the title inside |
+| `\chapterheadlayout{number}{title}`, `\sectionheadlayout{number}{title}` | a chapter and a section in it | in capitals, the number with a stop |
+| `\footlinestyle` | the page number, at the head and at the foot | main family, 10 regular |
 | `\folionumber{n}` | the numerals of the pages, set by the three matters | 1, 2, 3 |
-| `\contentspartstyle`, `\contentschapterstyle` | a line of the contents | main family, 10 bold; nothing |
-| `contentspartabove`, `contentschapterabove` | the space above it | 12pt plus 2pt; 0pt |
+| `\contentspartstyle`, `\contentschapterstyle` | a line of the contents | main family `\large` bold; bold |
+| `\contentspartpagestyle`, `\contentschapterpagestyle` | the page in it | that of the text, `\large` and bold, and bold |
+| `contentspartabove`, `contentschapterabove` | the space above it | 2.25em plus 1pt; 1em plus 1pt |
 | `contentspartindent`, `contentschapterindent` | how far in it begins | 0 |
-| `contentspartnumbersep`, `contentschapternumbersep` | between the number and the title | 8 |
+| `contentspartnumbersep` | between the number of a part and its title | 1.35em |
+| `contentschapternumberwidth` | the room for the number of a chapter | 1.5em |
+| `contentspartdots`, `contentschapterdots` | dots before the page, `on` or `off` | off |
 | `\contentspartlayout`, `\contentschapterlayout`, each `{num}{title}{page}` | the arrangement | |
-| `contentssectionindent`, `contentssubsectionindent`, `contentssubsubsectionindent` | the same for the lines of `document` | 18, 36, 54 |
-| `contentsendmatterabove` | the space above the appendices and the back matter in a book with parts | 12pt plus 2pt |
+| `contentssectionindent`, `contentssubsectionindent`, `contentssubsubsectionindent` | the same for the lines of `document` | 1.5em, 3.8em, 7em |
+| `contentssectionnumberwidth`, `contentssubsectionnumberwidth`, `contentssubsubsectionnumberwidth` | the room for their numbers | 2.3em, 3.2em, 4.1em |
+| `figurelistchapterabove`, `tablelistchapterabove`, `listinglistchapterabove` | the space between the figures of two chapters in their list | 10pt; that of the figures |
+| `contentsendmatterabove` | the space above the appendices and the back matter in a book with parts | 2.25em plus 1pt |
 
 ### Covers
 

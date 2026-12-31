@@ -23,12 +23,21 @@ titlePage()
     book(oneSided
       + "\\title{The Title}\n\\frontmatter\n\\maketitle\n\\chapter{Preface}\nbody\n\n\\vfill\\clearpage")
   assertHas(single.texts(0), "The Title")
-  assertEq(single.folios.map(_.text), ["ii"])
+  assertEq(pageNumbers(single).map(_.text), ["ii"])
   val double = book("\\title{The Title}\n\\frontmatter\n\\maketitle\n\\chapter{Preface}\nbody")
   assertEq(double.sheets.map(_.nonEmpty), [true, false, true])
-  assertEq(double.folios.map(_.text), ["iii"])
+  assertEq(pageNumbers(double).map(_.text), ["iii"])
   val after = book("\\title{The Title}\n\\frontmatter\n\\maketitle\nbody\n\n\\vfill\\clearpage\nmore\n\n\\vfill\\clearpage")
-  assertEq(after.folios.map(_.text), ["ii", "iii"])
+  assertEq(pageNumbers(after).map(_.text), ["ii", "iii"])
+
+@test("the title page has the type and the distances of LaTeX")
+titleDistances()
+  val pages = book(raw"\title{Name}\author{Who}\date{When}\maketitle")
+  assertNear(pages.y("Who") - pages.y("Name"), 44.0)
+  assertNear(pages.y("When") - pages.y("Who"), 29.0)
+  assertNear(pages.y("Name") - pages.top - 10.0, 203.0, 0.2)
+  assertEq(["Name", "Who", "When"].map(word -> pages.at(word).font.size), [17.28, 12.0, 12.0])
+  assert(not pages.at("Name").styled("bold"))
 
 @test("the half-title is the title alone, on a page of its own with nothing behind it")
 halfTitle()
@@ -36,10 +45,10 @@ halfTitle()
   assertEq(pages.strings.take(2), [["Lone"], []])
   assert(pages.strings(2) contains "after")
   assertEq(pages.sheets.length, 3)
-  assertEq(pages.folios.map(_.text), ["3"])
+  assertEq(pageNumbers(pages).map(_.text), ["3"])
 
 private val copyright =
-  "\\title{Name}\n\\maketitle\n\\copyrightpage{Copyright 2026 Someone.\n\nAll rights reserved.}\n\\chapter{One}\nbody"
+  "\\title{Name}\\date{}\n\\maketitle\n\\copyrightpage{Copyright 2026 Someone.\n\nAll rights reserved.}\n\\chapter{One}\nbody"
 
 @test("the copyright page is behind the title page, its text at the foot, with no number")
 copyrightPage()
@@ -47,7 +56,7 @@ copyrightPage()
   assertEq(pages.texts.take(2), ["Name", "Copyright 2026 Someone. All rights reserved."])
   assert(pages.strings(2) contains "One")
   assertEq(pages.sheets.length, 3)
-  assertEq(pages.folios.map(_.text), ["3"])
+  assertEq(pageNumbers(pages).map(_.text), ["3"])
   assertNear(pages.y("All"), pages.foot - 2.0)
   assert(pages.y("Copyright") > pages.top + pages.number("vsize") / 2.0)
 
@@ -70,7 +79,7 @@ dedication()
     ["Copyright 2026 Someone.", "To Wanda and to everyone who ever waited for a long build", ""],
   )
   assert(pages.strings(4) contains "One")
-  assertEq(pages.folios.map(_.text), ["5"])
+  assertEq(pageNumbers(pages).map(_.text), ["5"])
   assert(pages.at("Wanda").styled("italic"))
   val text =
     book("\\title{Name}\n\\maketitle\n\\copyrightpage{Copyright.}\n\\dedication{To Wanda}\nafter")
@@ -80,7 +89,7 @@ dedication()
   val single = book(oneSided + dedicated)
   assertEq(single.sheets.length, 4)
   assert(single.strings(3) contains "One")
-  assertEq(single.folios.map(_.text), ["4"])
+  assertEq(pageNumbers(single).map(_.text), ["4"])
 
 @test("the lines of the dedication are centred, a third of the way down")
 dedicationPlace()
@@ -96,7 +105,7 @@ dedicationPlace()
 @test("the pages before the contents leave no two blank ones together")
 noTwoBlank()
   val rest = "\\tableofcontents\n\\mainmatter\n\\chapter{One}\nbody"
-  val opening = "\\title{Name}\n\\frontmatter\n\\halftitle\n\\maketitle\n"
+  val opening = "\\title{Name}\\date{}\n\\frontmatter\n\\halftitle\n\\maketitle\n"
   val full = book(opening + "\\copyrightpage{Copyright 2026}\n" + rest)
   assertEq(full.texts.take(4), ["Name", "", "Name", "Copyright 2026"])
   assertHas(full.texts(4), "Contents")
@@ -108,7 +117,7 @@ noTwoBlank()
 
 @test("the subtitle is on the title page, and on the half-title where it is asked for")
 subtitle()
-  val named = "\\title{Name}\n\\subtitle{Sub}\n"
+  val named = "\\title{Name}\\date{}\n\\subtitle{Sub}\n"
   val opening = "\\frontmatter\n\\halftitle\n\\maketitle"
   val pages = book(s"$named$opening\n\\chapter{One}\nbody")
   assertEq((pages.strings(0), pages.strings(2)), (["Name"], ["Name", "Sub"]))
@@ -127,7 +136,7 @@ shippedWhole()
   val pages = book(oneSided + "\\mainmatter\n\\shipout{S}\nbody\n\n\\vfill\\clearpage")
   assertEq(pages.strings(0), ["S"])
   assertNear(pages.x("S"), 0.0)
-  assertEq(pages.folios.map(_.text), ["1"])
+  assertEq(pageNumbers(pages).map(_.text), ["1"])
 
 @test("a cover is a page before the numbered ones")
 frontCover()
@@ -135,7 +144,7 @@ frontCover()
   assertEq(pages.strings.take(2), [["Cover", "Name"], ["Name"]])
 
   // the half-title is i, the title iii and the preface v
-  assertEq(pages.folios.map(_.text), ["v"])
+  assertEq(pageNumbers(pages).map(_.text), ["v"])
 
 @test("the drawing of a cover is told from the corner of the page, and its background reaches into the bleed")
 bleed()
@@ -216,7 +225,7 @@ partOfCover()
   val pages = book("\\geometry{paper=5x7}\n\\coversheet[spine=40pt]{\\frontcover{\\at {5 5}{Front}}}\n\\mainmatter\nbody")
   assertEq(pages.strings.head, ["Front"])
   assertEq(pages.run.printed.map(_.page.width), [760.0, 360.0])
-  assertEq(pages.folios.map(_.text), ["1"])
+  assertEq(pageNumbers(pages).map(_.text), ["1"])
   assertEq(pages.number("twoside"), 1.0)
 
 @test("a cover without a width for its spine, or a spine without a cover, is an error")

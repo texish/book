@@ -50,13 +50,12 @@ appendixChapters()
 @test("the head names the chapter on the pages after its first")
 chapterHead()
   val pages = book("\\mainmatter\n\\chapter{First}\nbody\n\n\\vfill\\clearpage more")
-  assertEq(pages.heads.filter(_.sheet == 1).map(_.text), ["First"])
-  assert(pages.heads.forall(_.styled("italic")))
+  assertEq(headTitles(pages), [("CHAPTER 1. FIRST", 1)])
 
 @test("the pages of the front matter have roman numbers, and the main matter starts at 1")
 matterNumbers()
   val pages = book("\\frontmatter\nfront\n\n\\mainmatter\nmain\n\n\\vfill\\clearpage")
-  assertEq(pages.folios.map(_.text), ["i", "1"])
+  assertEq(pageNumbers(pages).map(_.text), ["i", "1"])
 
 // A main matter whose first page no chapter begins, and a chapter after it.
 private val chapterAfterOnePage = "\\mainmatter\nfirst\n\n\\chapter{Two}\nbody"
@@ -67,33 +66,40 @@ twoSided()
   assertEq(pages.number("twoside"), 1.0)
   assertEq(pages.sheets.length, 3)
   assertEq(pages.strings(1), [])
-  assertEq(pages.folios.map(_.text), ["1", "3"])
+  assertEq(pageNumbers(pages).map(_.text), ["1", "3"])
   val single = book(oneSided + chapterAfterOnePage)
   assertEq(single.number("twoside"), 0.0)
-  assertEq(single.folios.map(_.text), ["1", "2"])
+  assertEq(pageNumbers(single).map(_.text), ["1", "2"])
   assertEq(single.sheets.length, 2)
   val resized = book("\\geometry{a5paper, margin=20mm}\n" + chapterAfterOnePage)
   assertEq(resized.number("twoside"), 1.0)
-  assertEq(resized.folios.map(_.text), ["1", "3"])
+  assertEq(pageNumbers(resized).map(_.text), ["1", "3"])
 
-@test("the number of a page is at its outer corner, or in the middle in a book of one side")
+@test(
+  "the number of a page is at the outer edge of its head, or at the right in a book of one side"
+)
 cornerNumbers()
   val source = "\\mainmatter\none\n\n\\vfill\\clearpage\ntwo\n\n\\vfill\\clearpage\nthree"
   val pages = book(source)
   val right = pages.margin + pages.number("hsize") - 6.0
-  assertEq(pages.folios.map(_.text), ["1", "2", "3"])
-  assertEq(pages.folios.map(_.x), [right, pages.margin, right])
+  assertEq(pageNumbers(pages).map(_.text), ["1", "2", "3"])
+  assertEq(
+    pageNumbers(pages).map(_.x),
+    [right, pages.number("paperwidth") - pages.margin - pages.number("hsize"), right],
+  )
   val single = book(oneSided + source)
-  for folio in single.folios do assertNear(folio.x, (single.margin + right) / 2.0)
+  assert(pageNumbers(pages).forall(_.y < pages.top))
+  for folio in pageNumbers(single)
+    assertNear(folio.x, single.margin + single.number("hsize") - 6.0)
   val uneven =
     book("\\geometry{paperwidth=600pt, twoside, inner=100pt, outer=50pt}\n\\mainmatter\none\n\\clearpage\ntwo")
-  assertEq(uneven.folios.map(word -> (word.text, word.x)), [("1", 544.0), ("2", 50.0)])
+  assertEq(pageNumbers(uneven).map(word -> (word.text, word.x)), [("1", 544.0), ("2", 50.0)])
 
 @test("a title of a chapter too long for its line is broken at the left margin")
 longChapter()
   val title = "A chapter title long enough to take two lines at this size, or rather more than two"
   val pages = book(s"\\mainmatter\\chapter{$title}\nbody")
-  val lines = pages.lines().filter(_.head.font.size == 24.0)
+  val lines = pages.lines().filter(_.head.font.size == 24.88)
   assert(lines.length > 1)
   for line in lines do assertNear(line.head.x, pages.margin)
   assertEq(lines.map(reading).mkString(" "), title)
@@ -127,7 +133,7 @@ backInContents()
 romanReference()
   val pages = settledBook(oneSided
     + "\\frontmatter\n\\chapter*{Preface}\nfirst\n\n\\vfill\\clearpage\nsecond\\label{pre}\n\n\\mainmatter\n\\chapter{One}\nmain\\label{one}\n\nsee \\pageref{pre} and \\pageref{one}")
-  assertEq(pages.folios.map(_.text), ["i", "ii", "1"])
+  assertEq(pageNumbers(pages).map(_.text), ["i", "ii", "1"])
   assertHas(pages.texts.last, "see ii and 1")
 
 @test("the index lists a page of the front matter by its roman number")
@@ -166,7 +172,8 @@ partReferences()
 @test("the contents list the parts, in bold, and no starred part, which takes no number")
 partsInContents()
   val pages = withContents(parts)
-  assertOrder(pages.texts(0), "Part I Getting Started", "1 First", "Part II Data", "2 Lists")
+  assertOrder(pages.texts(0), "I Getting Started", "1 First", "II Data", "2 Lists")
+  assertLacks(pages.texts(0), "Part")
   assert(pages.sheets(0).find(_.text == "Getting").exists(_.styled("bold")))
   val starred = withContents(
     "\\part*{Interlude}\n\\chapter{One}\n\\part{Real}\\label{p}\n\\chapter{Two}\nP:[\\ref{p}]"
@@ -195,11 +202,11 @@ contentsIndents()
   x(number: string) -> real = pages.lines(0).find(_.head.text == number) match
     Some(line) -> line.head.x
     None -> fail(s"no line of the contents begins with $number")
-  val margin = x("Part")
+  val margin = x("I")
   assertNear(x("1"), margin, 0.000001)
   assertNear(x("Delta"), margin, 0.000001)
-  assertNear(x("1.1"), margin + 18.0, 0.000001)
-  assertNear(x("1.1.1"), margin + 36.0, 0.000001)
+  assertNear(x("1.1"), margin + 15.0, 0.000001)
+  assertNear(x("1.1.1"), margin + 38.0, 0.000001)
 
 @test(
   "a float on the page a chapter opens on goes to its foot, or waits, and never above the heading"
@@ -214,10 +221,15 @@ floatsUnderHeadings()
 noHeadAtOpenings()
   val b = settledBook(oneSided
     + raw"\frontmatter\tableofcontents\chapter{Preface}Said.\mainmatter\chapter{Water}One.\newpage Two.\newpage Three.")
-  assertEq(b.heads.map(_.text), ["Water", "Water"])
+  assertEq(headTitles(b), [("CHAPTER 1. WATER", 3), ("CHAPTER 1. WATER", 4)])
+  // its number is in the middle of its foot
+  val opening = b.folios.filter(_.sheet == 2)
+  assertEq(opening.map(_.text), ["1"])
+  assertNear(opening.head.x, b.margin + b.number("hsize") / 2.0 - 3.0)
+  assertEq(b.folios.filter(_.sheet > 2), [])
   assertLacks(b.texts(0), "Contents Contents")
   val two = book(raw"\mainmatter\chapter{Water}\section{Salt}One.\newpage Two.\newpage Three.")
-  assertEq(two.heads.map(_.text), ["Water", "Salt"])
+  assertEq(headTitles(two), [("CHAPTER 1. WATER", 1), ("1.1. SALT", 2)])
 
 @test("chapters open on the next page, left or right, where the book says so, and parts and divisions still on the right")
 chapterSides()
@@ -272,10 +284,10 @@ endMatterInContents()
   gap(b: Pages, above: string, below: string) -> real =
     b.sheets(0).find(_.text == below).get.y - b.sheets(0).find(_.text == above).get.y
   val parts = settledBook(raw"\tableofcontents\mainmatter\part{Sea}" + rest)
-  assertNear(gap(parts, "Water", "Tables"), 24.0)
-  assertNear(gap(parts, "Tables", "Answers"), 12.0)
+  assertNear(gap(parts, "Water", "Tables"), 34.5)
+  assertNear(gap(parts, "Tables", "Answers"), 22.0)
   val plain = settledBook(raw"\tableofcontents\mainmatter" + rest)
-  assertNear(gap(plain, "Water", "Tables"), 12.0)
+  assertNear(gap(plain, "Water", "Tables"), 22.0)
 
 @test("a figure at the end of a chapter is set before the next, one in a box there too")
 figureEndsChapter()
@@ -293,7 +305,7 @@ shortTitlesOfBook()
   val pages = settledBook("\\tableofcontents\n\\listoffigures\n\\mainmatter\n\\part[P]{Long part}\n\\chapter[C]{Long chapter}\nx\n\\begin{figure}\\caption[F]{Long caption}\\label{f}\\end{figure}\n[\\nameref{f}]")
   assertHas(
     pages.text,
-    "Part I P",
+    "I P",
     "1 C",
     "1.1 F",
     "Long part",
@@ -321,8 +333,8 @@ Text
 \newpage
 More
 \backmatter""")
-  assert(done.folios.exists(_.text == "i"))
-  assert(done.folios.exists(_.text == "ב"))
+  assert(pageNumbers(done).exists(_.text == "i"))
+  assert(pageNumbers(done).exists(_.text == "ב"))
   assertHas(done.text, "א.א")
 
 @test(
@@ -340,16 +352,121 @@ chapterSpaces()
   val source = "\\mainmatter\\chapter{Head}\nLOWER\n"
   val plain = book(source)
   val pages =
-    book("\\set chapterabove {50pt}\\set chapterbelow {40pt}\\set chapternumbersep {18pt}" + source)
+    book("\\set chapterabove {64pt}\\set chapterbelow {60pt}\\set chapternumbersep {30pt}" + source)
   assertNear(pages.y("Chapter") - plain.y("Chapter"), 14.0)
   assertNear(pages.y("Head") - pages.y("Chapter"), plain.y("Head") - plain.y("Chapter") + 10.0)
   assertNear(pages.y("LOWER") - pages.y("Head"), plain.y("LOWER") - plain.y("Head") + 20.0)
+
+@test("the distances of a heading are those of LaTeX, whichever letters it has")
+headingDistances()
+  val pages = book("\\mainmatter\\chapter{Head}\nLOWER\n")
+  // from the first line of the page
+  assertNear(pages.y("Chapter") - pages.top - 10.0, 75.0)
+  assertNear(pages.y("Head") - pages.y("Chapter"), 50.0)
+  assertNear(pages.y("LOWER") - pages.y("Head"), 52.0)
+  assertEq(["Chapter", "Head"].map(word -> pages.at(word).font.size), [20.74, 24.88])
+  val plain = book("\\chapter*{Head}\nLOWER\n")
+  assertNear(plain.y("Head") - plain.top - 10.0, 80.0)
+  assertNear(plain.y("LOWER") - plain.y("Head"), 52.0)
+  // what goes below the line of the title does not move the text
+  val deep = book("\\chapter*{Head\\lower{4pt}\\hbox{g}}\nLOWER\n")
+  assertNear(deep.y("LOWER") - deep.y("Head"), 52.0)
+  val part = book("\\part{Sea}")
+  assertNear(part.y("Sea") - part.y("Part"), 50.0)
+
+@test("the text block and the margins of a book are those of LaTeX, and go by the paper")
+blockOfBook()
+  val pages = book("\\mainmatter one\\newpage two")
+  assertEq((pages.number("hsize"), pages.number("vsize")), (345.0, 550.0))
+  assertNear(pages.x("one"), 0.4 * 267.0 + 15.0)
+  assertNear(pages.x("two"), 0.6 * 267.0 + 15.0)
+  // the head stands 18.07 above the text and the foot 25.3 below its last line
+  assertNear(pages.top - pageNumbers(pages).head.y, 18.07)
+  val opening = book("\\chapter{One}")
+  assertNear(opening.folios.head.y - opening.foot, 25.3)
+
+@test(
+  "subsections are the lowest level with a number and the lowest in the contents, until it is set"
+)
+depths()
+  val source =
+    raw"\tableofcontents\mainmatter\chapter{One}\section{Two}\subsection{Three}\subsubsection{Four}"
+  val pages = settledBook(source)
+  assertOrder(pages.texts(0), "1 One", "1.1 Two", "1.1.1 Three")
+  assertLacks(pages.text, "1.1.1.1")
+  assertEq(pages.words.count(_.text == "Four"), 1)
+  val deeper = settledBook(raw"\setcounter{secnumdepth}{3}\setcounter{tocdepth}{3}" + source)
+  assertHas(deeper.texts(0), "1.1.1.1 Four")
+  assertEq(deeper.words.count(_.text == "Four"), 2)
+  val flat = settledBook(raw"\setcounter{secnumdepth}{-1}\setcounter{tocdepth}{0}" + source)
+  assertLacks(flat.text, "Chapter", "1.1")
+  assertEq(["One", "Two"].map(word -> flat.sheets(0).count(_.text == word)), [1, 0])
+
+@test("parts and chapters are bold in the contents, without dots, and stand apart")
+linesOfContents()
+  val pages = settledBook(
+    raw"\tableofcontents\mainmatter\part{Sea}\chapter{Water}\section{Salt}\chapter{Wind}"
+  )
+  y(word: string) -> real = pages.sheets(0).find(_.text == word).get.y
+  assertNear(y("Water") - y("Sea"), 22.0)
+  assertNear(y("Salt") - y("Water"), 12.0)
+  assertNear(y("Wind") - y("Salt"), 22.0)
+  for (word, size) in [("Sea", 12.0), ("Water", 10.0)]
+    val found = pages.sheets(0).find(_.text == word).get
+    assert(found.styled("bold"), word)
+    assertEq(found.font.size, size)
+  line(word: string) -> string = reading(pages.lines(0).find(_.exists(_.text == word)).get)
+  assert(not (line("Sea") contains ".") and not (line("Water") contains "."))
+  assert(line("Salt") contains ". .")
+
+@test("the figures of a new chapter are set off in their list, and an empty chapter leaves no more")
+listOfChapters()
+  val figure = raw"\begin{figure}\caption{NAME}\end{figure}"
+  list(more: string) -> Pages = settledBook(raw"\listoffigures\mainmatter\chapter{One}"
+    + figure.replace("NAME", "Alpha")
+    + figure.replace("NAME", "Beta")
+    + raw"\chapter{Two}\chapter{Three}"
+    + figure.replace("NAME", "Gamma")
+    + more)
+  gap(pages: Pages, above: string, below: string) -> real =
+    pages.sheets(0).find(_.text == below).get.y - pages.sheets(0).find(_.text == above).get.y
+  val pages = list("")
+  assertNear(gap(pages, "Alpha", "Beta"), 12.0)
+  assertNear(gap(pages, "Beta", "Gamma"), 22.0)
+
+@test("a chapter and a section are named in the head as their layouts say")
+layoutsOfHeads()
+  val pages = book(raw"\renewcommand{\chapterheadlayout}[num, title]{\title/\num}\renewcommand{\sectionheadlayout}[num, title]{\title/\num}"
+    + raw"\mainmatter\chapter[Short]{Long}\section{Salt}\newpage a\newpage b\newpage\section*{Loose} c\newpage d\newpage e")
+  assertEq(
+    headTitles(pages).map(_.0),
+    ["Short/Chapter 1", "Salt/1.1", "Short/Chapter 1", "Loose/", "Short/Chapter 1"],
+  )
+
+@test("the contents and the index name themselves in the head of either side")
+headsOfLists()
+  val pages =
+    book(raw"\mainmatter\tableofcontents a\newpage b\newpage c\appendix\chapter{Data}d\newpage e")
+  assertEq(
+    headTitles(pages),
+    [("CONTENTS", 1), ("CONTENTS", 2), ("APPENDIX A. DATA", 5)],
+  )
+
+@test("a note in the margin of a book is as wide as the margin has room for, to 125")
+notesOfBook()
+  wide(settings: string) -> string =
+    book(settings + raw"\the{round(marginparwidth, 1)}").strings(0).head
+  assertEq(wide(""), "125pt")
+  assertEq(wide(raw"\geometry{a5paper}"), "51.4pt")
+  assertEq(wide(raw"\geometry{margin=36pt}"), "50pt")
+  assertEq(wide(raw"\set marginparwidth {80}"), "80")
 
 @test("a part is as far down its page as the space above it and below it stretch")
 partPlace()
   place(settings: string) -> real
     val pages = book(settings + "\\part*{Head}")
-    (pages.y("Head") - 8.0 - pages.top) / (pages.number("vsize") - 10.0)
+    // an empty line is above it, and the leading of its style
+    (pages.y("Head") - 40.0 - pages.top) / (pages.number("vsize") - 42.0)
   // the foot of the page stretches as well
   assertNear(place(""), 1.0 / 3.0, 0.01)
   assertNear(place("\\set partabove {0pt plus 2fil}"), 0.5, 0.01)
@@ -358,5 +475,13 @@ partPlace()
 @test("\\partname is the word for a part on its page, in the contents and in a reference")
 partWord()
   val pages = settledBook("\\renewcommand{\\partname}{Book}\\tableofcontents\\part{Early}\\label{p}\\chapter{One}See \\autoref{p}.")
-  assertHas(pages.text, "Book I Early", "See Book I.")
+  assertHas(pages.text, "Book I Early", "See Book I.", "I Early")
   assertLacks(pages.text, "Part")
+
+@test("the number in the head of a section is that of the section, under a subsection and with other words too")
+numberOfSectionInHead()
+  val pages = book(raw"\mainmatter\chapter{One}\newpage\section{Aaa}\subsection{Sub}a\newpage b\newpage c\submark{Own}\newpage d\newpage e\section*{Bare}\newpage f")
+  assertEq(
+    headTitles(pages).filter(head -> head.1 rem 2 == 0),
+    [("1.1. AAA", 2), ("1.1. OWN", 4), ("BARE", 6)],
+  )

@@ -43,30 +43,27 @@
 // adds to the title the number has too.
 //
 //     \chapternumberstyle \chapterstyle     "Chapter 1" and the title under it (\headingfont,
-//                                          14 and 24 bold)
-//     \partnumberstyle \partstyle           "Part I" and its title (\headingfont, 18 and 28 bold)
+//                                          \huge and \Huge bold)
+//     \partnumberstyle \partstyle           "Part I" and its title (the same)
 //     \halftitlestyle \halftitlesubtitlestyle
 //                                          the half-title (\headingfont, 17 and 12 regular)
-//     \titlestyle \subtitlestyle            the title page (\headingfont, 24 bold and 16 regular)
-//     \authorstyle \datestyle               its other lines (main family, 14 and 12 regular)
 //     \copyrightpagestyle                   the copyright page (main family, 8 regular on 10)
-//     \headlinestyle                        the running head (main family, 9 italic)
-//     \footlinestyle                        the folio (main family, 10 regular: the document package's)
+//     \headlinestyle                        the running head (main family, 10 slanted)
+//     \footlinestyle                        the folio, at the head and at the foot (main family, 10 regular: the document
+//                                          package's, as the styles of the title page are)
 //     \contentspartstyle \contentschapterstyle
-//                                          a part's line in the contents (main family, 10 bold) and a chapter's
-//                                          (nothing: the type of the text)
+//                                          a part's line in the contents (\large, bold) and a chapter's (bold)
+//     \contentspartpagestyle \contentschapterpagestyle
+//                                          the page in them (as the line)
 //     \dedicationstyle                      the dedication (italic)
 //     \epigraphstyle \epigraphsourcestyle   an epigraph (italic) and its source (nothing)
-\newcommand{\chapternumberstyle}{\normalfont\headingfont\fontsize{14}\bfseries}
-\newcommand{\chapterstyle}{\normalfont\headingfont\fontsize{24}\bfseries}
-\newcommand{\partnumberstyle}{\normalfont\headingfont\fontsize{18}\bfseries}
-\newcommand{\partstyle}{\normalfont\headingfont\fontsize{28}\bfseries}
+\newcommand{\chapternumberstyle}{\normalfont\headingfont\huge\bfseries}
+\newcommand{\chapterstyle}{\normalfont\headingfont\Huge\bfseries}
+\newcommand{\partnumberstyle}{\normalfont\headingfont\huge\bfseries}
+\newcommand{\partstyle}{\normalfont\headingfont\Huge\bfseries}
 \newcommand{\halftitlestyle}{\normalfont\headingfont\fontsize{17}}
 \newcommand{\halftitlesubtitlestyle}{\normalfont\headingfont\fontsize{12}}
-\renewcommand{\titlestyle}{\normalfont\headingfont\fontsize{24}\bfseries}
-\renewcommand{\subtitlestyle}{\normalfont\headingfont\fontsize{16}}
-\renewcommand{\authorstyle}{\normalfont\fontsize{14}}
-\renewcommand{\datestyle}{\normalfont\fontsize{12}}
+\renewcommand{\headlinestyle}{\normalfont\normalsize\slshape}
 \newcommand{\copyrightpagestyle}{
   \normalfont\fontsize{8}{10}
   \set parindent {0}
@@ -74,8 +71,10 @@
   \raggedlines
   \set rightskip {0 plus 1fil}
 }
-\newcommand{\contentspartstyle}{\normalfont\fontsize{10}\bfseries}
-\newcommand{\contentschapterstyle}{}
+\newcommand{\contentspartstyle}{\normalfont\large\bfseries}
+\newcommand{\contentspartpagestyle}{\large\bfseries}
+\newcommand{\contentschapterstyle}{\bfseries}
+\newcommand{\contentschapterpagestyle}{\bfseries}
 \newcommand{\dedicationstyle}{\itshape}
 \newcommand{\epigraphstyle}{\itshape}
 \newcommand{\epigraphsourcestyle}{}
@@ -85,8 +84,14 @@
 // `twoside` register and nothing else. A \geometry that names neither `twoside` nor
 // an `inner`/`outer` margin leaves that register as it found it, so a document's own
 // \geometry{a5paper, margin=…} after \usepackage{book} changes the page and keeps the book
-// two-sided; only one that says twoside=false makes it one-sided.
-\geometry{twoside}
+// two-sided; only one that says twoside=false makes it one-sided. The head and the foot are nearer to the text than those of
+// an article, LaTeX's .25in and .35in. The text block and the margins go by the paper all the same, until they are set.
+\geometry{twoside, headsep=18.07pt, footskip=25.3pt}
+
+// The outer margin is wide, and so are the notes in it: they leave 28pt to the edge of the paper, and are 125pt wide at
+// most and 50pt at least.
+\set marginparsep {7}
+\renewcommand{\marginparwidth}{\the{max(50pt, min(125pt, paperwidth - hoffset - hsize - marginparsep - 28pt))}}
 
 // ---- Chapter and part counters -------------------------------------------------
 // A chapter numbers the sections, figures, tables and listings beneath it, so stepping it
@@ -94,6 +99,10 @@
 // Parts carry their own counter, shown as an uppercase roman numeral.
 \newcounter{part}
 \newcounter{chapter}
+
+// Subsections are the lowest level that has a number, and the lowest in the contents. A chapter is level 0 and a part -1.
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
 \counterwithin{section}{chapter}
 \counterwithin{figure}{chapter}
 \counterwithin{table}{chapter}
@@ -120,14 +129,16 @@
 \set partside {right}
 \newcommand{\bookOpenSide}[side]{\if {side = "right"}\bookOpenPage\else\if {side = "any"}\clearpage\else\error{chapterside and partside are right or any, not '\side'}\fi\fi}
 
-// The page that a chapter or a part opens on has no running head, which would only say its title again. bookOpeningPage is
-// the number of the last such page, and 0 where the numbers have begun afresh since.
+// The page that a chapter or a part opens on has no running head, which would only say its title again, and its number is at
+// the foot. bookOpeningPage is the number of the last such page, and 0 where the numbers have begun afresh since.
 \set bookOpeningPage {0}
 \newcommand{\bookOpening}[side]{
   \bookOpenSide{\side}
   \suppressfloats[t]
   \global\set bookOpeningPage = {value("page")}
 }
+// The heading of either is measured from an empty first line, so that it stands at the same height whichever letters it has.
+\newcommand{\bookOpeningSpace}[above]{\hbox{}\vspace{\above}}
 
 // ---- Matter divisions ----------------------------------------------------------
 // bookChaptersNumbered says whether \chapter prints a number: only the main matter does.
@@ -143,9 +154,8 @@
 \set bookChapterListed {1}
 \renewcommand{\folionumber}[n]{\numeral{\n}}
 
-// The folio sits centred at the foot of a one-sided book. Two-sided it moves to the
-// outer corner — the edge the reader's thumb turns — which is the left of a verso and
-// the right of a recto, so the two folios of an opening sit at its outer edges.
+// The folio stands in the running head, at the outer edge, and on a page that a chapter or a part opens on, which has no
+// head, in the middle of the foot.
 \renewcommand{\folio}{\folionumber{\value{page}}}
 
 // Every page reference — \pageref, an index or glossary entry, a contents line, a
@@ -154,7 +164,7 @@
 // and one in the main matter 2.
 \renewcommand{\thepage}{\folio}
 
-\renewcommand{\footline}{\inplace\footlinestyle\iftwoside{\ifrecto{\hss\thepage}{\thepage\hss}}{\hss\thepage\hss}}
+\renewcommand{\footline}{\if {bookOpeningPage = value("page")}\hss\inplace\footlinestyle\thepage\hss\fi}
 
 // Each division begins on a fresh page — a fresh recto in a two-sided book, so a
 // division that restarts the folio at 1 puts that odd folio on a right-hand page and
@@ -246,11 +256,10 @@
 // blank of its own, which would only have to be taken back when a copyright page
 // follows and would be a stray empty page in a one-sided book. No arrangement of these pages puts two blank pages in a
 // row, which matters to print-on-demand services that reject a run of blanks mid-book.
-\set titleblockabove {0pt plus 1fil}
-\set titleblockbelow {0pt plus 1fil}
-\set titlesep {12pt}
-\set subtitlesep {36pt}
-\set authorsep {14pt}
+\set titleblockabove {60pt plus 1fil}
+\set titleblockbelow {19.6pt plus 1fil}
+\set subtitlesep {3em}
+\set authorsep {1.5em}
 \renewcommand{\maketitle}{
   \bookOpenPage
   \bookTitlePage
@@ -258,6 +267,7 @@
 \newcommand{\bookTitlePage}{{
   \renewcommand{\headline}{}
   \renewcommand{\footline}{}
+  \hbox{}
   \documentTitleBlock
   \clearpage
 }}
@@ -506,20 +516,23 @@
 
 \set partabove {0pt plus 1fil}
 \set partbelow {0pt plus 1fil}
-\set partnumbersep {24pt}
+\set partnumbersep {20pt}
 \newcommand{\partlayout}[num, title]{
-  \if {given(num)}\centerline{\inplace\partstyle\inplace\partnumberstyle\partname \num}\vspace{\partnumbersep}\fi
-  \centerpar{\inplace\partstyle\title}
+  \if {given(num)}{\inplace\partstyle\inplace\partnumberstyle\centerline{\partname~\num}}\vspace{\partnumbersep}\fi
+  {\inplace\partstyle\centerpar{\title}}
 }
 
 \newcommand{\part}[*, short=, t]{
   \bookOpening{\partside}
   \mark{}
+  \mark[chapternumber]{}
   \submark{}
-  \vspace{\partabove}
-  \if {star}
+  \mark[sectionnumber]{}
+  \bookOpeningSpace{\partabove}
+  \if {star or value("secnumdepth") < -1}
     \headinglabel{}{}{\t}{\short}
     \headingset{\partlayout{}{\t}}
+    \if {not star}\global\set bookEndMatter {0}\contentsentry{-1}{}{\currentlabelname}\fi
   \else
     \stepcounter{part}
     \global\set bookEndMatter {0}
@@ -603,28 +616,33 @@
 \renewcommand{\sectionsnumbered}{\the{bookChapterNumbered}}
 \renewcommand{\sectionslisted}{\the{bookChapterListed}}
 
-\set chapterabove {36pt}
-\set chapterbelow {20pt plus 4pt minus 2pt}
-\set chapternumbersep {8pt}
+\set chapterabove {50pt}
+\set chapterbelow {40pt}
+\set chapternumbersep {20pt}
+// Below the title is an empty line and as much space back, so that a letter in it that goes below the line, large as it is,
+// moves the text no further down.
 \newcommand{\chapterlayout}[num, title]{
-  \if {given(num)}\leftline{\inplace\chapterstyle\inplace\chapternumberstyle\chaptername \num}\vspace{\chapternumbersep}\fi
-  \leftpar{\inplace\chapterstyle\title}
+  \if {given(num)}{\inplace\chapterstyle\inplace\chapternumberstyle\leftline{\chaptername~\num}}\vspace{\chapternumbersep}\fi
+  {\inplace\chapterstyle\leftpar{\title}}
+  \hbox{}\vspace{-baselineskip}
 }
 
 \newcommand{\chapter}[*, short=, contents=false, t]{
   \bookOpening{\chapterside}
   \global\set documentChaptersBegun = {documentChaptersBegun + 1}
   \submark{}
-  \vspace{\chapterabove}
+  \mark[sectionnumber]{}
+  \bookOpeningSpace{\chapterabove}
   \global\set bookChapterNumbered {0}
   \global\set bookChapterListed {1}
   \for\bookCounted{\seq{figure table listing equation}}{
     \if {counterparent(bookCounted) = "chapter"}\setcounter{\bookCounted}{0}\fi
   }
-  \if {bookChaptersNumbered = 1 and not star}
-      \stepcounter{chapter}
-      \global\set bookChapterNumbered {1}
-    \fi
+  \if {bookChaptersNumbered = 1 and not star and value("secnumdepth") >= 0}
+    \stepcounter{chapter}
+    \global\set bookChapterNumbered {1}
+  \fi
+  \if {not star}\bookListGaps\fi
   \if {bookChapterNumbered = 1}
     \headinglabel{\thechapter}{\chaptername}{\t}{\short}
     \headingset{\chapterlayout{\thechapter}{\t}}
@@ -646,6 +664,7 @@
     \bookChapterBookmark{\currentlabelname}
   \fi
   \global\set bookChapterTitle {\detokenize{\t}}
+  \mark[chapternumber]{\if {bookChapterNumbered = 1}\chaptername~\thechapter\fi}
   \mark{\currentlabelname}
   \headingend{\chapterbelow}
 }
@@ -705,10 +724,16 @@
 }
 
 // ---- Running head --------------------------------------------------------------
-// The page a chapter or a part opens on has none. On the others it is \runninghead.
+// The page a chapter or a part opens on has none. On the others it is \runninghead, which has the page number too, at the
+// outer edge, and at the inner one what the page is of, slanted and in capitals: "CHAPTER 1. TIDES" or "1.2. LOW WATER", or
+// the title alone where there is no number.
 //
-// One-sided, the head names the current chapter, set in italics and centred at the top
-// of the page. firstmark is the first mark reaching a page (or the previous page's
+//     \chapterheadlayout{number}{title}    a chapter in the head. The number has its word, "Chapter 1"
+//     \sectionheadlayout{number}{title}    a section
+//
+// so \renewcommand{\chapterheadlayout}[num, title]{\title} has the title as it is written, and no number.
+//
+// One-sided, the head names the current chapter. firstmark is the first mark reaching a page (or the previous page's
 // last mark on a page that sets none), so it names whichever chapter the page belongs
 // to whether or not the chapter opened there.
 //
@@ -728,11 +753,26 @@
 // though most of the page is the previous one's. firstsubmark is that LaTeX reading,
 // for a head that wants it.
 //
-// A chapter clears the second stream before anything else on its opening page, so the
-// recto it opens on, and the recto of an opening before the first section, carries no
-// head rather than the last section of the chapter before.
+// A chapter clears the second stream before anything else on its opening page, so a recto before the first section has its
+// number alone rather than the last section of the chapter before.
+//
+// The two streams have the titles alone. The numbers are in two others, which are marked beside them: that of a section by
+// what ends its heading, where currentlabel is still the number of it.
+\newmark{chapternumber}
+\newmark{sectionnumber}
+\newcommand{\bookSectionBegun}{0}
+\let\bookSection\section
+\let\bookHeadingEnd\headingend
+\renewcommand{\section}{\global\set bookSectionBegun {1}\bookSection}
+\renewcommand{\headingend}{\if {bookSectionBegun = 1}\global\set bookSectionBegun {0}\mark[sectionnumber]{\currentlabel}\fi\bookHeadingEnd}
+
+\newcommand{\chapterheadlayout}[num, title]{\MakeUppercase{\if {given(num)}\num.\space\ \fi\title}}
+\newcommand{\sectionheadlayout}[num, title]{\MakeUppercase{\if {given(num)}\num.\space\ \fi\title}}
+\newcommand{\bookChapterHead}{\chapterheadlayout{\the\firstchapternumbermark}{\the\firstmark}}
+\newcommand{\bookSectionHead}{\sectionheadlayout{\the\headsectionnumbermark}{\the\headsubmark}}
+\newcommand{\bookHeadPage}{{\inplace\footlinestyle\thepage}}
 \renewcommand{\headline}{\if {bookOpeningPage != value("page")}\runninghead\fi}
-\newcommand{\runninghead}{\inplace\headlinestyle\iftwoside{\ifrecto{\hfil\the\headsubmark\hfil}{\hfil\the\firstmark\hfil}}{\hfil\the\firstmark\hfil}}
+\newcommand{\runninghead}{\inplace\headlinestyle\iftwoside{\ifrecto{\bookSectionHead\hfil\bookHeadPage}{\bookHeadPage\hfil\bookChapterHead}}{\bookChapterHead\hfil\bookHeadPage}}
 
 // ---- Sectioning within a chapter -----------------------------------------------
 // A book numbers sections within the chapter, so a section reads 1.1 and a subsection 1.1.1. All that prints or records the
@@ -757,64 +797,91 @@
 // themselves are inherited from the document package unchanged; only the heading
 // above them differs.
 //
-// A part (level -1) is listed as the document package lists any entry — number, title,
-// leader, folio — but in bold, flush left, with extra space above to set it off from the
-// chapters it groups, and with \partname before its number. Every other level is the document
-// package's line, indented from the chapters, which stand at the margin. The settings of the
-// two levels that a book adds have the names of the others, with contentspart and contentschapter.
-\set contentspartabove {12pt plus 2pt}
-\set contentspartindent {0}
-\set contentspartnumbersep {8}
+// A part (level -1) is a larger line in bold with its page and no dots, set off from the chapters it groups, and a chapter one
+// as a section of an article has it. Every other level is the document package's line, one step further in. The settings of
+// the two levels that a book adds have the names of the others, with contentspart and contentschapter; but the title of a part
+// stands contentspartnumbersep after its number, as wide as that is.
+\newcommand{\contentspartabove}{2.25em plus 1pt}
+\newcommand{\contentspartindent}{0pt}
+\newcommand{\contentspartnumbersep}{1.35em}
+\set contentspartdots {off}
 \newcommand{\contentspartlayout}[num, title, page]{
-  \contentsline{\contentspartstyle}{\contentspartindent}{\contentspartnumbersep}{\if {given(num)}\partname \num\fi}{\title}{\page}
+  \setbox bookContentsPart \hbox{\inplace\contentspartstyle\num}
+  \contentsline[leader=\contentspartdots]{\contentspartstyle}{\contentspartindent}{wd("bookContentsPart") + contentspartnumbersep}{\num}{\title}{{\inplace\contentspartpagestyle\page}}
 }
 
-\set contentschapterabove {0pt}
-\set contentschapterindent {0}
-\set contentschapternumbersep {8}
+\newcommand{\contentschapterabove}{1em plus 1pt}
+\newcommand{\contentschapterindent}{0pt}
+\newcommand{\contentschapternumberwidth}{1.5em}
+\set contentschapterdots {off}
 \newcommand{\contentschapterlayout}[num, title, page]{
-  \contentsline{\contentschapterstyle}{\contentschapterindent}{\contentschapternumbersep}{\num}{\title}{\page}
+  \contentsline[leader=\contentschapterdots]{\contentschapterstyle}{\contentschapterindent}{\contentschapternumberwidth}{\num}{\title}{{\inplace\contentschapterpagestyle\page}}
 }
 
-\set contentssectionindent {18}
-\set contentssubsectionindent {36}
-\set contentssubsubsectionindent {54}
+\set contentssectionstyle {}
+\set contentssectionpagestyle {}
+\set contentssectionabove {0pt}
+\set contentssectionindent {1.5em}
+\set contentssectionnumberwidth {2.3em}
+\set contentssectiondots {on}
+\set contentssubsectionindent {3.8em}
+\set contentssubsectionnumberwidth {3.2em}
+\set contentssubsubsectionindent {7em}
+\set contentssubsubsectionnumberwidth {4.1em}
+\set contentsparagraphindent {10em}
+\set contentsparagraphnumberwidth {5em}
+\set contentssubparagraphindent {12em}
+\set contentssubparagraphnumberwidth {6em}
 
 // What sets the appendices and the back matter off from the last part is a line of its own, at level -2, that prints
 // nothing.
-\set contentsendmatterabove {12pt plus 2pt}
+\newcommand{\contentsendmatterabove}{2.25em plus 1pt}
 
 \let\bookSectionContentsFormat\contentsformat
 \renewcommand{\contentsformat}[lvl: value, num, ttl, pg]{
-  \if {lvl < 0}
-    \if {lvl = -2}
-      \addvspace\contentsendmatterabove
-    \else
+  \if {lvl = -2}
+    \addvspace\contentsendmatterabove
+  \else\if {lvl > 0}
+    \bookSectionContentsFormat{\lvl}{\num}{\ttl}{\pg}
+  \else\if {lvl <= value("tocdepth")}
+    \if {lvl < 0}
       \contentsset{\contentspartabove}{\contentspartlayout{\num}{\ttl}{\pg}}
-    \fi
-  \else
-    \if {lvl = 0}
-      \contentsset{\contentschapterabove}{\contentschapterlayout{\num}{\ttl}{\pg}}
     \else
-      \bookSectionContentsFormat{\lvl}{\num}{\ttl}{\pg}
+      \contentsset{\contentschapterabove}{\contentschapterlayout{\num}{\ttl}{\pg}}
     \fi
-  \fi
+  \fi\fi\fi
 }
 
+// In the lists of figures, tables and listings those of a new chapter are set off by figurelistchapterabove, and the same for
+// tablelist and listinglist, which follow that of the figures. A line at level -2 that every chapter files prints it.
+\set figurelistchapterabove {10pt}
+\newcommand{\tablelistchapterabove}{\figurelistchapterabove}
+\newcommand{\listinglistchapterabove}{\figurelistchapterabove}
+\newcommand{\bookListGaps}{\for\bookList{\seq{figurelist tablelist listinglist}}{\addlistentry{\bookList}{-2}{}{}}}
+\let\bookFigureListFormat\figurelistformat
+\let\bookTableListFormat\tablelistformat
+\let\bookListingListFormat\listinglistformat
+\renewcommand{\figurelistformat}[lvl: value, num, ttl, pg]{\if {lvl = -2}\addvspace\figurelistchapterabove\else\bookFigureListFormat{\lvl}{\num}{\ttl}{\pg}\fi}
+\renewcommand{\tablelistformat}[lvl: value, num, ttl, pg]{\if {lvl = -2}\addvspace\tablelistchapterabove\else\bookTableListFormat{\lvl}{\num}{\ttl}{\pg}\fi}
+\renewcommand{\listinglistformat}[lvl: value, num, ttl, pg]{\if {lvl = -2}\addvspace\listinglistchapterabove\else\bookListingListFormat{\lvl}{\num}{\ttl}{\pg}\fi}
+
+// The contents and all that is like it have their name in the heads of both sides.
+\newcommand{\bookListHeading}[contents=false, name]{\if {contents}\chapter*[contents]{\name}\else\chapter*{\name}\fi\submark{\name}}
+
 \renewcommand{\tableofcontents}{
-  \chapter*{\contentsname}
+  \bookListHeading{\contentsname}
   \listentries{contents}
 }
 \renewcommand{\listoffigures}{
-  \chapter*{\listfigurename}
+  \bookListHeading{\listfigurename}
   \listentries{figurelist}
 }
 \renewcommand{\listoftables}{
-  \chapter*{\listtablename}
+  \bookListHeading{\listtablename}
   \listentries{tablelist}
 }
 \renewcommand{\listoflistings}{
-  \chapter*{\listoflistingsname}
+  \bookListHeading{\listoflistingsname}
   \listentries{listinglist}
 }
 \renewcommand{\refname}{Bibliography}
@@ -823,6 +890,6 @@
 // surrounding colour (set urlcolor, or linkcolor for internal links, to colour them
 // for a screen edition).
 \set urlcolor {}
-\renewcommand{\bibliographyheading}{\chapter*[contents]{\refname}}
-\renewcommand{\indexheading}{\chapter*[contents]{\indexname}}
-\renewcommand{\glossaryheading}{\chapter*[contents]{\glossaryname}}
+\renewcommand{\bibliographyheading}{\bookListHeading[contents]{\refname}}
+\renewcommand{\indexheading}{\bookListHeading[contents]{\indexname}}
+\renewcommand{\glossaryheading}{\bookListHeading[contents]{\glossaryname}}

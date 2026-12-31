@@ -1,0 +1,19 @@
+module book
+
+import texish.testing.{Pages, reading, Word}
+
+// What stands above and below the text of `book`: the number of a page is in the head, upright beside the slanted title, and
+// on a page that a chapter or a part opens on at the foot. What a cover or a page shipped whole has higher up is neither.
+
+pageNumbers(pages: Pages) -> Vector[Word] =
+  pages.words.filter(word ->
+    word.y > pages.foot or (pages.top - 20.0 < word.y < pages.top and not word.styled("slanted")))
+
+// The title in the head of each sheet that has one, with its sheet.
+headTitles(pages: Pages) -> Vector[(string, int)] =
+  pages.heads
+    .filter(_.styled("slanted"))
+    .groupBy(_.sheet)
+    .toVector
+    .sortBy((sheet, _) -> sheet)
+    .map((sheet, words) -> (reading(words), sheet))
