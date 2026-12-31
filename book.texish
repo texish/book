@@ -86,6 +86,10 @@
 // \geometry{a5paper, margin=…} after \usepackage{book} changes the page and keeps the book
 // two-sided; only one that says twoside=false makes it one-sided. The head and the foot are nearer to the text than those of
 // an article, LaTeX's .25in and .35in. The text block and the margins go by the paper all the same, until they are set.
+//
+// In a book of two sides every page is filled to its foot, \flushbottom, so that the two pages of an opening end level; in one
+// of one side pages end where their text does, as with \raggedbottom. A document that says either of the two has that.
+\flushbottom[twoside]
 \geometry{twoside, headsep=18.07pt, footskip=25.3pt}
 
 // The outer margin is wide, and so are the notes in it: they leave 28pt to the edge of the paper, and are 125pt wide at

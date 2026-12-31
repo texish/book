@@ -18,6 +18,48 @@ chapterPages()
     assertEq(pageNumbers(pages).map(_.text), numbers)
     assertEq(pages.sheets.length, sheets)
 
+// Paragraphs on pages of 100pt, eight lines and a space of 4 or more: there is room for no other line, and 10pt less two are left.
+private val lowPages = "\\geometry{paper=5x8, textheight=106pt}\\set parindent {0}"
+
+private val shortPages =
+  "\\mainmatter\nA1\n\nA2\n\nA3\n\nA4\\vspace{4pt plus 1pt}A5\n\nA6\n\nA7\n\nA8\n\nB1\n\nB2\\vspace{4pt plus 1pt}B3\n"
+
+@test("the pages of a book of two sides are filled to the foot, and those of one side end where their text does")
+feet()
+  // how far the last line of the first page and that of the second are from the first line there
+  depths(setup: string, end: string = "") -> (real, real)
+    val pages = book(setup + lowPages + shortPages + end)
+    assertEq((pages.at("A8").sheet, pages.at("B1").sheet), (0, 1), setup)
+    (pages.y("A8") - pages.y("A1"), pages.y("B3") - pages.y("B1"))
+  val ragged = (7.0 * 12.0 + 4.0, 2.0 * 12.0 + 4.0)
+  val (full, short) = depths("")
+  assert(full > ragged.0 + 3.0, s"$full")
+  assertNear(short, ragged.1)
+  for setup in [
+    "\\raggedbottom",
+    "\\geometry{twoside=false}",
+    "\\raggedbottom\\geometry{twoside, a5paper}",
+    "\\geometry{twoside=false}\\geometry{twoside}\\raggedbottom",
+  ]
+    val (first, second) = depths(setup)
+    assertNear(first, ragged.0)
+    assertNear(second, ragged.1)
+  for setup in [
+    "\\geometry{twoside=false}\\flushbottom",
+    "\\geometry{twoside=false}\\geometry{twoside}",
+    "{\\geometry{twoside=false}\\geometry{twoside}}",
+  ]
+    assertNear(depths(setup).0, full)
+  // a page that is ended early is not stretched, by whatever it is ended
+  for end in [
+    "\\newpage C",
+    "\\clearpage C",
+    "\\cleardoublepage C",
+    "\\chapter{C}",
+    "\\backmatter C",
+  ]
+    assertNear(depths("", end).1, ragged.1)
+
 @test("the head names the chapter at the left and the section at the right, or the chapter alone")
 headsAcross()
   val filler =

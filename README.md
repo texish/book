@@ -80,6 +80,9 @@ A book of several files has a main file with the lines above and `\input{walk}` 
   subsubsections too. A chapter is level 0 and a part -1.
 - The document is printed on both sides: the margins change sides, and the outer one is the wider. `\geometry{twoside=false}` makes it
   one-sided.
+- The pages of a book of two sides are filled to the foot, so that the two you see at once end level: the spaces around headings, formulas and
+  lists stretch, and those between paragraphs a little. A page that ends early, as the last of a chapter, is not stretched. `\raggedbottom` after the
+  package has every page end where its text does, as those of a one-sided book do, where `\flushbottom` fills them.
 - There is a running head, with the page number at its outer edge.
 - `\maketitle` gives the title a page of its own.
 - A `\marginpar` is as wide as the outer margin has room for, from 50 to 125 points.
